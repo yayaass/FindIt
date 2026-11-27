@@ -1,5 +1,6 @@
 using FindIt.Persistence.Context;
 using Microsoft.EntityFrameworkCore;
+using FindIt.Business.Reports;
 
 namespace FindIt
 {
@@ -15,6 +16,8 @@ namespace FindIt
             builder.Services.AddDbContext<FindItDbContext>(options =>
     options.UseSqlServer(
         builder.Configuration.GetConnectionString("conString")));
+
+            builder.Services.AddScoped<IReportService, ReportService>();
 
             var app = builder.Build();
 

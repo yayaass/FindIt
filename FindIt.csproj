@@ -7,12 +7,9 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <Folder Include="Persistence\Storage\" />
     <Folder Include="Business\Categories\" />
     <Folder Include="Business\Claims\" />
-    <Folder Include="Business\Notifications\" />
     <Folder Include="Business\Identity\" />
-    <Folder Include="Business\Reports\" />
     <Folder Include="Business\Search\" />
     <Folder Include="Presentation\Categories\" />
     <Folder Include="Presentation\Filters\" />
