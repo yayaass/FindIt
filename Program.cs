@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using FindIt.Business.Reports;
 using FindIt.Persistence.Entities;
 using Microsoft.AspNetCore.Identity;
+using FindIt.Business.Identity;
 
 namespace FindIt
 {
@@ -33,6 +34,7 @@ namespace FindIt
             });
 
             builder.Services.AddScoped<IReportService, ReportService>();
+            builder.Services.AddScoped<IUserService, UserService>();
 
             var app = builder.Build();
 

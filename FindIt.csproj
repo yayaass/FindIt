@@ -9,11 +9,9 @@
   <ItemGroup>
     <Folder Include="Business\Categories\" />
     <Folder Include="Business\Claims\" />
-    <Folder Include="Business\Identity\" />
     <Folder Include="Business\Search\" />
     <Folder Include="Presentation\Categories\" />
     <Folder Include="Presentation\Filters\" />
-    <Folder Include="Presentation\Identity\" />
     <Folder Include="Presentation\Claims\" />
     <Folder Include="Presentation\Search\" />
     <Folder Include="Presentation\Reports\" />
