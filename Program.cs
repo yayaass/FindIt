@@ -1,6 +1,8 @@
 using FindIt.Persistence.Context;
 using Microsoft.EntityFrameworkCore;
 using FindIt.Business.Reports;
+using FindIt.Persistence.Entities;
+using Microsoft.AspNetCore.Identity;
 
 namespace FindIt
 {
@@ -17,6 +19,19 @@ namespace FindIt
     options.UseSqlServer(
         builder.Configuration.GetConnectionString("conString")));
 
+            builder.Services.AddIdentity<ApplicationUser, IdentityRole>(options =>
+            {
+                options.User.RequireUniqueEmail = true;
+            })
+    .AddEntityFrameworkStores<FindItDbContext>()
+    .AddDefaultTokenProviders();
+
+            builder.Services.ConfigureApplicationCookie(options =>
+            {
+                options.LoginPath = "/Account/Login";
+                options.AccessDeniedPath = "/Account/AccessDenied";
+            });
+
             builder.Services.AddScoped<IReportService, ReportService>();
 
             var app = builder.Build();
@@ -32,6 +47,7 @@ namespace FindIt
             app.UseHttpsRedirection();
             app.UseRouting();
 
+            app.UseAuthentication();
             app.UseAuthorization();
 
             app.MapStaticAssets();
