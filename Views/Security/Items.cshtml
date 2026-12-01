@@ -1,0 +1,65 @@
+@model FindIt.Presentation.Security.SecurityItemsViewModel
+@{
+    ViewData["Title"] = "Found items";
+    string Tab(SecurityItemFilter f) => Model.Filter == f ? "active" : "";
+}
+
+<div class="fi-page-head">
+    <div>
+        <div class="fi-eyebrow">@Icon.Get("lock", 14) Security desk</div>
+        <h1>@(Model.Filter == SecurityItemFilter.AwaitingReturn ? "Ready for handover" : "Found items")</h1>
+        <p class="fi-sub">Record the private proof of each found item (contents, marks). Students never see it. Hand items over after a claim is approved.</p>
+    </div>
+</div>
+
+<div class="d-flex gap-2 mb-3 flex-wrap">
+    <a class="fi-chip @Tab(SecurityItemFilter.NeedsDetails)" href="/security/items?filter=NeedsDetails">@Icon.Get("alert", 14) Need private details <b>@Model.Stats.FoundWithoutDetails</b></a>
+    <a class="fi-chip @Tab(SecurityItemFilter.AwaitingReturn)" href="/security/items?filter=AwaitingReturn">@Icon.Get("shield-check", 14) Ready for handover <b>@Model.Stats.AwaitingReturn</b></a>
+    <a class="fi-chip @Tab(SecurityItemFilter.AllFound)" href="/security/items?filter=AllFound">@Icon.Get("package", 14) All found items</a>
+</div>
+
+<div class="fi-card">
+    @if (Model.Items.Count == 0)
+    {
+        <div class="fi-empty">
+            <div class="ico">@Icon.Get("check-circle", 32)</div>
+            <h3>Nothing here</h3>
+            <p>@(Model.Filter == SecurityItemFilter.NeedsDetails ? "Every found item has its private details recorded." : "No items in this list right now.")</p>
+        </div>
+    }
+    else
+    {
+        <div class="fi-table-wrap">
+            <table class="fi-table">
+                <thead><tr><th>Item</th><th>Where / when</th><th>Private details</th><th>Claims</th><th>Status</th><th></th></tr></thead>
+                <tbody>
+                    @foreach (var i in Model.Items)
+                    {
+                        <tr>
+                            <td>
+                                <div class="d-flex align-items-center gap-3">
+                                    <div class="fi-thumb"><partial name="_Thumb" model="new Thumb(i.PhotoFileName, i.CategoryName, 22)" /></div>
+                                    <div style="min-width:0"><div class="fi-row-title text-truncate" style="max-width:280px">@i.Description</div><div class="fi-row-sub">@i.CategoryName · #@i.Id</div></div>
+                                </div>
+                            </td>
+                            <td><div>@i.Location</div><div class="fi-row-sub">@Ui.Date(i.EventDate)</div></td>
+                            <td>
+                                @if (i.HasPrivateDetails)
+                                {
+                                    <span class="fi-pill fi-pill-approved">@Icon.Get("lock", 12) Recorded</span>
+                                }
+                                else
+                                {
+                                    <span class="fi-pill fi-pill-rejected">@Icon.Get("alert", 12) Missing</span>
+                                }
+                            </td>
+                            <td>@(i.PendingClaims > 0 ? $"{i.PendingClaims} pending" : "—")</td>
+                            <td>@Ui.StatusPill(i.Status)</td>
+                            <td class="text-end"><a class="fi-btn fi-btn-soft fi-btn-sm" href="/security/items/@i.Id">Open @Icon.Get("arrow-right", 14)</a></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>

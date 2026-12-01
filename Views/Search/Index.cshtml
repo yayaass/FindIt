@@ -1,0 +1,121 @@
+@model FindIt.Presentation.Search.SearchViewModel
+@{
+    ViewData["Title"] = "Browse items";
+    var f = Model.Form;
+    string TypeLink(string? type)
+    {
+        var values = f.RouteValues(1);
+        values.Remove("type");
+        if (type != null) values["type"] = type;
+        return "/items?" + string.Join("&", values.Select(kv => $"{kv.Key}={Uri.EscapeDataString(kv.Value)}"));
+    }
+    string PageLink(int page) => "/items?" + string.Join("&", f.RouteValues(page).Select(kv => $"{kv.Key}={Uri.EscapeDataString(kv.Value)}"));
+}
+
+<div class="fi-page-head">
+    <div>
+        <div class="fi-eyebrow">@Icon.Get("search", 14) Search</div>
+        <h1>Browse lost &amp; found items</h1>
+        <p class="fi-sub">Search by keyword and filter by category, place and date. Only public details are shown; private proof stays with campus security.</p>
+    </div>
+    @if (User.IsInRole(RoleNames.Student))
+    {
+        <a class="fi-btn fi-btn-primary" href="/items/new?type=Found">@Icon.Get("plus", 16) Report an item</a>
+    }
+</div>
+
+<form method="get" action="/items" class="fi-card fi-filters fi-form">
+    <div class="fi-searchbar mb-3">
+        <div class="fi-search-input">
+            @Icon.Get("search", 18)
+            <input name="q" value="@f.Q" class="form-control" placeholder="Try “black wallet”, “library” or “keys”" />
+        </div>
+        <button class="fi-btn fi-btn-primary fi-btn-lg" type="submit">Search</button>
+    </div>
+
+    <div class="row g-3 align-items-end">
+        <div class="col-md-3">
+            <label class="fi-label">Category</label>
+            <select name="category" class="form-select">
+                <option value="">All categories</option>
+                @foreach (var c in Model.Categories)
+                {
+                    <option value="@c.Id" selected="@(f.Category == c.Id)">@(c.Name + (c.IsActive ? "" : " (disabled)"))</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-3">
+            <label class="fi-label">Location</label>
+            <input name="location" value="@f.Location" class="form-control" placeholder="e.g. Library" />
+        </div>
+        <div class="col-6 col-md-2">
+            <label class="fi-label">From</label>
+            <input name="from" type="date" value="@f.From?.ToString("yyyy-MM-dd")" class="form-control" />
+        </div>
+        <div class="col-6 col-md-2">
+            <label class="fi-label">To</label>
+            <input name="to" type="date" value="@f.To?.ToString("yyyy-MM-dd")" class="form-control" />
+        </div>
+        <div class="col-md-2 d-flex gap-2">
+            @if (f.Type != null) { <input type="hidden" name="type" value="@f.Type" /> }
+            <button class="fi-btn fi-btn-dark flex-grow-1" type="submit">@Icon.Get("filter", 15) Apply</button>
+            @if (f.HasFilters) { <a class="fi-btn fi-btn-ghost" href="/items" title="Clear filters">@Icon.Get("x", 15)</a> }
+        </div>
+    </div>
+    <div class="form-check mt-3">
+        <input class="form-check-input" type="checkbox" name="returned" value="true" id="returned" checked="@f.Returned" onchange="this.form.submit()" />
+        <label class="form-check-label fi-muted" for="returned">Also show items that were already returned</label>
+    </div>
+</form>
+
+@if (Model.Error != null)
+{
+    <div class="fi-alert fi-alert-error mt-3">@Icon.Get("alert", 18) <span>@Model.Error</span></div>
+}
+
+<div class="fi-result-bar">
+    <div class="d-flex gap-2 flex-wrap">
+        <a class="fi-chip @(f.Type == null ? "active" : "")" href="@TypeLink(null)">All</a>
+        <a class="fi-chip @(f.Type == ItemType.Found ? "active" : "")" href="@TypeLink("Found")"><span class="fi-dot ok" style="width:8px;height:8px;box-shadow:none"></span> Found</a>
+        <a class="fi-chip @(f.Type == ItemType.Lost ? "active" : "")" href="@TypeLink("Lost")"><span class="fi-dot" style="width:8px;height:8px;background:#f59e0b"></span> Lost</a>
+    </div>
+    @if (Model.Result != null)
+    {
+        <div><strong>@Model.Result.TotalCount.ToString("N0")</strong> @(Model.Result.TotalCount == 1 ? "result" : "results") · page @Model.Result.Page of @Math.Max(1, Model.Result.TotalPages)</div>
+    }
+</div>
+
+@if (Model.Result != null && Model.Result.Items.Count == 0)
+{
+    <div class="fi-card">
+        <div class="fi-empty">
+            <div class="ico">@Icon.Get("search", 32)</div>
+            <h3>No items match your search</h3>
+            <p>Try fewer words, another category, or a wider date range.</p>
+            <a class="fi-btn fi-btn-soft mt-2" href="/items">Clear all filters</a>
+        </div>
+    </div>
+}
+else if (Model.Result != null)
+{
+    <div class="fi-grid">
+        @foreach (var item in Model.Result.Items) { <partial name="_ItemCard" model="item" /> }
+    </div>
+
+    if (Model.Result.TotalPages > 1)
+    {
+        int current = Model.Result.Page;
+        int start = Math.Max(1, current - 2);
+        int end = Math.Min(Model.Result.TotalPages, current + 2);
+        <nav class="fi-pager" aria-label="Pages">
+            @if (Model.Result.HasPrevious) { <a href="@PageLink(current - 1)">@Icon.Get("arrow-left", 15)</a> } else { <span class="disabled">@Icon.Get("arrow-left", 15)</span> }
+            @if (start > 1) { <a href="@PageLink(1)">1</a> if (start > 2) { <span class="disabled">…</span> } }
+            @for (int p = start; p <= end; p++)
+            {
+                if (p == current) { <span class="current">@p</span> } else { <a href="@PageLink(p)">@p</a> }
+            }
+            @if (end < Model.Result.TotalPages) { if (end < Model.Result.TotalPages - 1) { <span class="disabled">…</span> } <a href="@PageLink(Model.Result.TotalPages)">@Model.Result.TotalPages</a> }
+            @if (Model.Result.HasNext) { <a href="@PageLink(current + 1)">@Icon.Get("arrow-right", 15)</a> } else { <span class="disabled">@Icon.Get("arrow-right", 15)</span> }
+        </nav>
+    }
+}

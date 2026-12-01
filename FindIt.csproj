@@ -4,17 +4,29 @@
     <TargetFramework>net10.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
+    <!-- Entity classes keep the M2 shape (non-nullable strings filled by EF), so these warnings are expected -->
+    <NoWarn>$(NoWarn);CS8618</NoWarn>
   </PropertyGroup>
 
+  <!-- The test project, load-test scripts and documents live inside this folder but are not part of the web app -->
   <ItemGroup>
-    <Folder Include="Business\Categories\" />
-    <Folder Include="Business\Claims\" />
-    <Folder Include="Business\Search\" />
-    <Folder Include="Presentation\Categories\" />
-    <Folder Include="Presentation\Filters\" />
-    <Folder Include="Presentation\Claims\" />
-    <Folder Include="Presentation\Search\" />
-    <Folder Include="Presentation\Reports\" />
+    <Compile Remove="FindIt.Tests\**" />
+    <Content Remove="FindIt.Tests\**" />
+    <None Remove="FindIt.Tests\**" />
+    <EmbeddedResource Remove="FindIt.Tests\**" />
+    <Compile Remove="tests\**" />
+    <Content Remove="tests\**" />
+    <None Remove="tests\**" />
+    <Compile Remove="docs\**" />
+    <Content Remove="docs\**" />
+    <None Remove="docs\**" />
+    <Content Remove="App_Data\**" />
+    <None Remove="App_Data\**" />
+  </ItemGroup>
+
+  <!-- Demo photos used by the seed data -->
+  <ItemGroup>
+    <None Update="SeedData\**\*" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>
@@ -24,6 +36,7 @@
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
     </PackageReference>
     <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" Version="10.0.0" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="10.0.0" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Tools" Version="10.0.0">
       <PrivateAssets>all</PrivateAssets>
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>

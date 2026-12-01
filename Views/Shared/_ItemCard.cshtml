@@ -1,0 +1,26 @@
+@model ItemCard
+<a class="fi-item fi-fade-in" href="/items/@Model.Id">
+    <div class="fi-item-media">
+        @if (string.IsNullOrEmpty(Model.PhotoFileName) == false)
+        {
+            <img src="/photos/@Model.PhotoFileName" alt="@Model.Description" loading="lazy" />
+        }
+        else
+        {
+            <div class="fi-ph tone-@Ui.CategoryTone(Model.CategoryName)">@Icon.Get(Ui.CategoryIcon(Model.CategoryName), 54)</div>
+        }
+        @Ui.TypeBadge(Model.Type)
+        @if (Model.Status != ItemStatus.Open)
+        {
+            @Ui.StatusPill(Model.Status)
+        }
+    </div>
+    <div class="fi-item-body">
+        <div class="fi-item-cat">@Icon.Get(Ui.CategoryIcon(Model.CategoryName), 14) @Model.CategoryName</div>
+        <div class="fi-item-title">@Model.Description</div>
+        <div class="fi-item-meta">
+            <span>@Icon.Get("map-pin", 14) @Model.Location</span>
+            <span>@Icon.Get("calendar", 14) @Ui.Date(Model.EventDate)</span>
+        </div>
+    </div>
+</a>

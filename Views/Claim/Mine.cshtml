@@ -1,0 +1,63 @@
+@model List<MyClaimRow>
+@{
+    ViewData["Title"] = "My claims";
+}
+
+<div class="fi-page-head">
+    <div>
+        <div class="fi-eyebrow">@Icon.Get("clipboard", 14) My activity</div>
+        <h1>My claims</h1>
+        <p class="fi-sub">Follow each claim from submission to handover. You will also get an email when security decides.</p>
+    </div>
+    <a class="fi-btn fi-btn-primary" href="/items?type=Found">@Icon.Get("search", 16) Find my item</a>
+</div>
+
+@if (Model.Count == 0)
+{
+    <div class="fi-card">
+        <div class="fi-empty">
+            <div class="ico">@Icon.Get("clipboard", 32)</div>
+            <h3>No claims yet</h3>
+            <p>When you find your item in the list, open it and press “This is mine”.</p>
+            <a class="fi-btn fi-btn-primary mt-2" href="/items?type=Found">@Icon.Get("search", 16) Browse found items</a>
+        </div>
+    </div>
+}
+else
+{
+    <div class="d-flex flex-column gap-3">
+        @foreach (var c in Model)
+        {
+            bool decided = c.Status != ClaimStatus.Pending;
+            bool approved = c.Status == ClaimStatus.Approved;
+            bool returned = approved && c.ItemStatus == ItemStatus.Returned;
+
+            <div class="fi-card fi-claim-card fi-fade-in">
+                <a class="fi-claim-thumb" href="/items/@c.ItemId"><partial name="_Thumb" model="new Thumb(c.PhotoFileName, c.CategoryName, 34)" /></a>
+                <div style="min-width:0">
+                    <div class="fi-row-sub">Claim #@c.ClaimId · @c.CategoryName · submitted @Ui.TimeAgo(c.CreatedAt)</div>
+                    <a class="fi-row-title d-block" href="/items/@c.ItemId" style="font-size:1.05rem">@c.ItemDescription</a>
+                    <div class="fi-row-sub">@Icon.Get("map-pin", 13) @c.Location</div>
+
+                    <div class="fi-track">
+                        <div class="fi-track-step done"><span class="b">@Icon.Get("check", 12)</span> Submitted</div>
+                        <div class="fi-track-line @(decided ? "done" : "")"></div>
+                        <div class="fi-track-step @(decided ? (approved ? "done" : "bad") : "now")"><span class="b">@Icon.Get(decided ? (approved ? "check" : "x") : "clock", 12)</span> @(decided ? (approved ? "Approved" : "Rejected") : "In review")</div>
+                        <div class="fi-track-line @(returned ? "done" : "")"></div>
+                        <div class="fi-track-step @(returned ? "done" : "")"><span class="b">@Icon.Get("package", 12)</span> Collected</div>
+                    </div>
+
+                    @if (string.IsNullOrEmpty(c.DecisionReason) == false)
+                    {
+                        <div class="fi-reason"><b>Security:</b> @c.DecisionReason</div>
+                    }
+                    @if (approved && !returned)
+                    {
+                        <div class="fi-alert fi-alert-success mt-3 mb-0">@Icon.Get("id-card", 18) <span>Bring your student ID to the campus security office to collect your item.</span></div>
+                    }
+                </div>
+                <div class="fi-claim-side text-end">@Ui.ClaimPill(c.Status)</div>
+            </div>
+        }
+    </div>
+}

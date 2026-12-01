@@ -20,12 +20,18 @@
         Rejected
     }
 
+    // Stored as text (max 30 characters), so new values need no migration.
     public enum AuditEntryType
     {
         AccessDenied,
         ClaimDecided,
         ItemReturned,
-        EmailFailed
+        EmailFailed,
+        ClaimSubmitted,
+        ReportCreated,
+        PrivateDetailsRecorded,
+        CategoryChanged,
+        UserChanged
     }
 
     public enum OutboxEventType

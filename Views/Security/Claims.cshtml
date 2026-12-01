@@ -1,0 +1,55 @@
+@model List<ClaimQueueRow>
+@{
+    ViewData["Title"] = "Claim queue";
+}
+
+<div class="fi-page-head">
+    <div>
+        <div class="fi-eyebrow">@Icon.Get("inbox", 14) Security desk</div>
+        <h1>Claim queue</h1>
+        <p class="fi-sub">Pending ownership claims, oldest first. Open a claim to compare it with the item's private details, then approve or reject with a reason.</p>
+    </div>
+    <span class="fi-pill fi-pill-pending" style="font-size:.9rem;padding:8px 14px">@Model.Count waiting</span>
+</div>
+
+@if (Model.Count == 0)
+{
+    <div class="fi-card">
+        <div class="fi-empty">
+            <div class="ico">@Icon.Get("check-circle", 32)</div>
+            <h3>All caught up</h3>
+            <p>There are no pending claims. New claims from students will appear here.</p>
+        </div>
+    </div>
+}
+else
+{
+    <div class="fi-queue">
+        @foreach (var c in Model)
+        {
+            <a class="fi-queue-item" href="/security/claims/@c.ClaimId">
+                <div class="fi-queue-thumb"><partial name="_Thumb" model="new Thumb(c.PhotoFileName, c.CategoryName)" /></div>
+                <div class="fi-queue-main">
+                    <div class="fi-row-sub">Claim #@c.ClaimId · @c.CategoryName</div>
+                    <div class="t">@c.ItemDescription</div>
+                    <div class="s">
+                        <span>@Icon.Get("user", 13) @c.ClaimantName</span>
+                        <span>@Icon.Get("map-pin", 13) @c.Location</span>
+                        <span>@Icon.Get("clock", 13) waiting @Ui.TimeAgo(c.CreatedAt).Replace(" ago", "")</span>
+                    </div>
+                </div>
+                <div class="fi-queue-side">
+                    @if (c.HasPrivateDetails == false)
+                    {
+                        <span class="fi-pill fi-pill-rejected">@Icon.Get("alert", 12) No private details yet</span>
+                    }
+                    @if (c.PendingOnSameItem > 1)
+                    {
+                        <span class="fi-pill fi-pill-pending">@c.PendingOnSameItem rival claims</span>
+                    }
+                    <span class="fi-btn fi-btn-soft fi-btn-sm">Review @Icon.Get("arrow-right", 14)</span>
+                </div>
+            </a>
+        }
+    </div>
+}

@@ -1,33 +1,54 @@
-﻿@model FindIt.Presentation.Identity.LoginViewModel
+@model FindIt.Presentation.Identity.LoginViewModel
 @{
     ViewData["Title"] = "Log in";
+    Layout = "_AuthLayout";
 }
 
-<h1>Log in</h1>
+<div class="fi-eyebrow">@Icon.Get("sparkles", 14) Welcome back</div>
+<h2>Sign in to FindIt</h2>
+<p class="fi-muted mb-4">Use your university account. New students can create one in a minute.</p>
 
-<form asp-action="Login" asp-route-returnUrl="@ViewData["ReturnUrl"]" method="post">
-    <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+<form id="fiLoginForm" asp-action="Login" asp-route-returnUrl="@ViewData["ReturnUrl"]" method="post" class="fi-form">
+    <div asp-validation-summary="ModelOnly" class="fi-alert fi-alert-error"></div>
 
     <div class="mb-3">
-        <label asp-for="Email" class="form-label"></label>
-        <input asp-for="Email" class="form-control" />
-        <span asp-validation-for="Email" class="text-danger"></span>
+        <label asp-for="Email" class="form-label">Email</label>
+        <input asp-for="Email" class="form-control" placeholder="name@university.edu" autocomplete="username" autofocus />
+        <span asp-validation-for="Email"></span>
     </div>
 
     <div class="mb-3">
         <label asp-for="Password" class="form-label"></label>
-        <input asp-for="Password" class="form-control" />
-        <span asp-validation-for="Password" class="text-danger"></span>
+        <input asp-for="Password" class="form-control" placeholder="••••••••" autocomplete="current-password" />
+        <span asp-validation-for="Password"></span>
     </div>
 
-    <div class="form-check mb-3">
-        <input asp-for="RememberMe" class="form-check-input" />
-        <label asp-for="RememberMe" class="form-check-label"></label>
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div class="form-check">
+            <input asp-for="RememberMe" class="form-check-input" />
+            <label asp-for="RememberMe" class="form-check-label">Keep me signed in</label>
+        </div>
     </div>
 
-    <button type="submit" class="btn btn-primary">Log in</button>
-    <a asp-action="Register" class="btn btn-link">Create an account</a>
+    <button type="submit" class="fi-btn fi-btn-primary fi-btn-lg fi-btn-block">Sign in @Icon.Get("arrow-right", 18)</button>
+
+    <p class="text-center mt-4 mb-0 fi-muted">New here? <a asp-action="Register" class="fw-semibold">Create a student account</a></p>
 </form>
+
+<div class="fi-demo">
+    <div class="fi-demo-title">Demo accounts · one click to sign in</div>
+    <div class="fi-demo-grid">
+        <button type="button" class="fi-demo-btn" data-fi-demo data-email="student@findit.test" data-password="Student@123">
+            <span class="fi-avatar sm">YS</span> Student
+        </button>
+        <button type="button" class="fi-demo-btn" data-fi-demo data-email="security@findit.test" data-password="Security@123">
+            <span class="fi-avatar sm teal">OH</span> Security
+        </button>
+        <button type="button" class="fi-demo-btn" data-fi-demo data-email="admin@findit.test" data-password="Admin@123">
+            <span class="fi-avatar sm violet">AN</span> Admin
+        </button>
+    </div>
+</div>
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />

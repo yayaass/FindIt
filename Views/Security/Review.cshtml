@@ -1,0 +1,138 @@
+@model FindIt.Presentation.Security.ReviewViewModel
+@{
+    var r = Model.Review;
+    var item = r.Item.Item;
+    var priv = r.Item.PrivateDetails;
+    bool pending = r.Status == ClaimStatus.Pending;
+    ViewData["Title"] = $"Review claim #{r.ClaimId}";
+}
+
+<a class="fi-back" href="/security/claims">@Icon.Get("arrow-left", 15) Claim queue</a>
+
+<div class="fi-page-head">
+    <div>
+        <div class="fi-eyebrow">@Icon.Get("shield", 14) Claim #@r.ClaimId</div>
+        <h1>@item.Description</h1>
+        <p class="fi-sub">@item.CategoryName · found at @item.Location on @Ui.Date(item.EventDate)</p>
+    </div>
+    <div class="d-flex gap-2 align-items-center">
+        @Ui.ClaimPill(r.Status)
+        <a class="fi-btn fi-btn-ghost fi-btn-sm" href="/security/items/@item.Id">@Icon.Get("package", 14) Item file</a>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-xl-8">
+        <div class="fi-compare mb-4">
+            <div class="fi-proof fi-proof-claim">
+                <h3>@Icon.Get("user", 15) What the student says</h3>
+                <p>@r.ProofDescription</p>
+                <div class="fi-divider"></div>
+                <div class="d-flex align-items-center gap-2">
+                    <span class="fi-avatar sm">@Ui.Initials(r.ClaimantName)</span>
+                    <div><div class="fi-row-title" style="font-size:.9rem">@r.ClaimantName</div><div class="fi-row-sub">@r.ClaimantEmail · @Ui.TimeAgo(r.CreatedAt)</div></div>
+                </div>
+            </div>
+
+            <div class="fi-proof fi-proof-private">
+                <span class="fi-pill fi-pill-private fi-lock">@Icon.Get("lock", 12) Security only</span>
+                <h3>@Icon.Get("eye", 15) Private details on file</h3>
+                @if (priv == null)
+                {
+                    <p style="color:#c7d2fe">No private details were recorded for this item yet. Record them before you approve a claim.</p>
+                    <a class="fi-btn fi-btn-white fi-btn-sm mt-3" style="background:#fff;color:#312e81" href="/security/items/@item.Id">@Icon.Get("edit", 14) Record now</a>
+                }
+                else
+                {
+                    <dl class="m-0">
+                        <dt>Contents</dt>
+                        <dd>@priv.Contents</dd>
+                        <dt>Distinguishing marks</dt>
+                        <dd>@priv.DistinguishingMarks</dd>
+                    </dl>
+                    <div class="fi-divider" style="background:#2c356a"></div>
+                    <small style="color:#8f9ad6">Recorded by @priv.RecordedByName · @Ui.TimeAgo(priv.RecordedAt)</small>
+                }
+            </div>
+        </div>
+
+        <div class="fi-card">
+            <div class="fi-card-head"><h3>@Icon.Get("package", 17) Public report</h3>@Ui.TypeBadge(item.Type)</div>
+            <div class="fi-card-body">
+                <div class="row g-3 align-items-center">
+                    <div class="col-sm-3"><div class="fi-detail-media" style="border-radius:16px"><partial name="_Thumb" model="new Thumb(item.PhotoFileName, item.CategoryName, 48)" /></div></div>
+                    <div class="col-sm-9">
+                        <dl class="fi-kv">
+                            <dt>Reported by</dt><dd>@r.Item.ReporterName <span class="fi-muted">(@r.Item.ReporterEmail)</span></dd>
+                            <dt>Reported</dt><dd>@Ui.TimeAgo(item.CreatedAt)</dd>
+                            <dt>Item status</dt><dd>@Ui.StatusPill(item.Status)</dd>
+                        </dl>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        @if (r.OtherClaims.Count > 0)
+        {
+            <div class="fi-card mt-4">
+                <div class="fi-card-head"><h3>@Icon.Get("users", 17) Other claims for this item</h3><span class="fi-muted small">@r.OtherClaims.Count</span></div>
+                <table class="fi-table">
+                    <tbody>
+                        @foreach (var o in r.OtherClaims)
+                        {
+                            <tr>
+                                <td><div class="d-flex align-items-center gap-2"><span class="fi-avatar sm amber">@Ui.Initials(o.ClaimantName)</span><span class="fi-row-title">@o.ClaimantName</span></div></td>
+                                <td class="fi-row-sub">@Ui.TimeAgo(o.CreatedAt)</td>
+                                <td>@Ui.ClaimPill(o.Status)</td>
+                                <td class="text-end"><a class="fi-btn fi-btn-ghost fi-btn-sm" href="/security/claims/@o.ClaimId">Open</a></td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+
+    <div class="col-xl-4">
+        <div class="fi-card fi-card-pad fi-sticky">
+            @if (pending)
+            {
+                <h3 class="h5 mb-1">Your decision</h3>
+                <p class="fi-muted small mb-3">Saved together with the item status, the history entry and the email in one transaction.</p>
+
+                <form method="post" action="/security/claims/@r.ClaimId/decision" asp-antiforgery="true" class="fi-form">
+                    <div asp-validation-summary="ModelOnly" class="fi-alert fi-alert-error"></div>
+
+                    <div class="fi-decision">
+                        <input type="radio" id="decApprove" name="Decision" value="Approve" checked="@(Model.Form.Decision == ClaimDecision.Approve)" />
+                        <label for="decApprove">@Icon.Get("check-circle", 18) Approve</label>
+                        <input type="radio" id="decReject" name="Decision" value="Reject" checked="@(Model.Form.Decision == ClaimDecision.Reject)" />
+                        <label for="decReject">@Icon.Get("x-circle", 18) Reject</label>
+                    </div>
+
+                    <label class="form-label" for="Reason">Reason (the student reads this)</label>
+                    <textarea id="Reason" name="Reason" class="form-control" rows="5" maxlength="1000" data-fi-count="1000"
+                              placeholder="e.g. The lock screen photo and the sticker match. Please bring your student ID.">@Model.Form.Reason</textarea>
+                    <div class="fi-hint">@Icon.Get("eye-off", 13) Do not repeat private details in the reason.</div>
+
+                    <button type="submit" class="fi-btn fi-btn-primary fi-btn-lg fi-btn-block mt-4">@Icon.Get("send", 17) Save decision</button>
+                </form>
+            }
+            else
+            {
+                <div class="text-center py-2">
+                    <div class="fi-empty p-0">
+                        <div class="ico @(r.Status == ClaimStatus.Approved ? "tone-teal" : "tone-rose")">@Icon.Get(r.Status == ClaimStatus.Approved ? "check-circle" : "x-circle", 30)</div>
+                    </div>
+                    <h3 class="h5">Claim @r.Status.ToString().ToLowerInvariant()</h3>
+                    <p class="fi-muted small mb-2">by @r.DecidedByName · @(r.DecidedAt.HasValue ? Ui.TimeAgo(r.DecidedAt.Value) : "")</p>
+                    <div class="fi-reason text-start">@r.DecisionReason</div>
+                    @if (r.Status == ClaimStatus.Approved && item.Status == ItemStatus.ClaimApproved)
+                    {
+                        <a class="fi-btn fi-btn-success fi-btn-block mt-3" href="/security/items/@item.Id">@Icon.Get("shield-check", 16) Hand over the item</a>
+                    }
+                </div>
+            }
+        </div>
+    </div>
+</div>
