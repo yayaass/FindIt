@@ -1,0 +1,59 @@
+@model FindIt.Presentation.Claims.ClaimFormViewModel
+@{
+    var item = Model.Item;
+    ViewData["Title"] = "Claim this item";
+}
+
+<a class="fi-back" href="/items/@item.Id">@Icon.Get("arrow-left", 15) Back to the item</a>
+
+<div class="fi-page-head">
+    <div>
+        <div class="fi-eyebrow">@Icon.Get("hand", 14) Ownership claim</div>
+        <h1>Is this yours? Prove it.</h1>
+        <p class="fi-sub">Describe things only the owner would know: what is inside, marks, scratches, stickers, the lock screen. Security compares your answer with the private details they recorded.</p>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-4">
+        <div class="fi-item" style="pointer-events:none">
+            <div class="fi-item-media">
+                <partial name="_Thumb" model="new Thumb(item.PhotoFileName, item.CategoryName, 64)" />
+                @Ui.TypeBadge(item.Type)
+            </div>
+            <div class="fi-item-body">
+                <div class="fi-item-cat">@Icon.Get(Ui.CategoryIcon(item.CategoryName), 14) @item.CategoryName</div>
+                <div class="fi-item-title">@item.Description</div>
+                <div class="fi-item-meta">
+                    <span>@Icon.Get("map-pin", 14) @item.Location</span>
+                    <span>@Icon.Get("calendar", 14) @Ui.Date(item.EventDate)</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-8">
+        <form method="post" action="/items/@item.Id/claims" asp-antiforgery="true" class="fi-card fi-card-pad fi-form">
+            <div asp-validation-summary="ModelOnly" class="fi-alert fi-alert-error"></div>
+
+            <label asp-for="Form.ProofDescription" class="form-label">What proves this item is yours?</label>
+            <textarea asp-for="Form.ProofDescription" class="form-control" rows="6" maxlength="1000" data-fi-count="1000"
+                      placeholder="e.g. The lock screen shows my dog. There is a university sticker on the back and a small crack in the top-left corner."></textarea>
+            <span asp-validation-for="Form.ProofDescription"></span>
+
+            <div class="fi-alert fi-alert-info mt-4 mb-4">
+                @Icon.Get("lock", 18)
+                <span>Only campus security can read your claim. Other students never see it. You will get an email when security decides.</span>
+            </div>
+
+            <div class="d-flex gap-2 justify-content-end">
+                <a class="fi-btn fi-btn-ghost fi-btn-lg" href="/items/@item.Id">Cancel</a>
+                <button type="submit" class="fi-btn fi-btn-primary fi-btn-lg">@Icon.Get("send", 17) Send claim to security</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

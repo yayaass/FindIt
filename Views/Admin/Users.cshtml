@@ -1,0 +1,77 @@
+@model List<UserRow>
+@{
+    ViewData["Title"] = "Users & roles";
+    string q = ViewData["Query"] as string ?? "";
+    string myId = User.UserId();
+}
+
+<div class="fi-page-head">
+    <div>
+        <div class="fi-eyebrow">@Icon.Get("users", 14) Administration</div>
+        <h1>Users &amp; roles</h1>
+        <p class="fi-sub">Self-registration always creates a student. Only you can give the Security or Administrator role (ADR-002). Changes reach signed-in users within a minute.</p>
+    </div>
+    <form method="get" action="/admin/users" class="fi-topsearch" style="max-width:320px">
+        @Icon.Get("search", 16)
+        <input name="q" value="@q" placeholder="Search name or email" />
+    </form>
+</div>
+
+<div class="fi-card">
+    <div class="fi-table-wrap">
+        <table class="fi-table">
+            <thead><tr><th>User</th><th>Role</th><th>Status</th><th class="text-end">Actions</th></tr></thead>
+            <tbody>
+                @foreach (var u in Model)
+                {
+                    bool me = u.Id == myId;
+                    <tr class="@(u.IsActive ? "" : "opacity-50")">
+                        <td>
+                            <div class="d-flex align-items-center gap-3">
+                                <span class="fi-avatar @Ui.RoleTone(u.Role)">@Ui.Initials(u.DisplayName)</span>
+                                <div><div class="fi-row-title">@u.DisplayName @(me ? "(you)" : "")</div><div class="fi-row-sub">@u.Email</div></div>
+                            </div>
+                        </td>
+                        <td>
+                            @if (me)
+                            {
+                                <span class="fi-pill fi-pill-neutral">@u.Role</span>
+                            }
+                            else
+                            {
+                                <form method="post" action="/admin/users/@u.Id/role" asp-antiforgery="true" class="d-flex gap-2 align-items-center">
+                                    <select name="role" class="fi-select-sm" onchange="this.form.submit()">
+                                        @foreach (var role in RoleNames.All)
+                                        {
+                                            <option value="@role" selected="@(u.Role == role)">@role</option>
+                                        }
+                                    </select>
+                                </form>
+                            }
+                        </td>
+                        <td>
+                            @if (u.IsActive)
+                            {
+                                <span class="fi-pill fi-pill-approved">Active</span>
+                            }
+                            else
+                            {
+                                <span class="fi-pill fi-pill-rejected">Disabled</span>
+                            }
+                        </td>
+                        <td class="text-end">
+                            @if (me == false)
+                            {
+                                <form method="post" action="/admin/users/@u.Id/active" asp-antiforgery="true" class="fi-inline-form"
+                                      data-confirm="@(u.IsActive ? $"Disable {u.DisplayName}? They will be signed out." : $"Enable {u.DisplayName}?")">
+                                    <input type="hidden" name="isActive" value="@(u.IsActive ? "false" : "true")" />
+                                    <button class="fi-btn fi-btn-ghost fi-btn-sm">@Icon.Get(u.IsActive ? "ban" : "check", 14) @(u.IsActive ? "Disable" : "Enable")</button>
+                                </form>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

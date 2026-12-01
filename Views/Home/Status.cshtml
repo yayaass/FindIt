@@ -1,0 +1,46 @@
+@model FindIt.Presentation.Home.StatusViewModel
+@{
+    bool signedIn = User.Identity?.IsAuthenticated == true;
+    Layout = signedIn ? "_Layout" : "_AuthLayout";
+
+    (string title, string text, string icon) = Model.Code switch
+    {
+        400 => ("Something in the request is not valid", "Please check what you entered and try again.", "alert"),
+        401 => ("Please sign in first", "You need to be signed in to do this.", "lock"),
+        403 => ("This is not allowed for your role", "Your account does not have permission for this action. The attempt was recorded in the security log.", "shield"),
+        404 => ("We could not find that page", "The item, claim or page does not exist, or it was moved.", "search"),
+        409 => ("This was already handled", "The request conflicts with the current state. Nothing was changed.", "refresh"),
+        413 => ("The file is too large", "Please upload a smaller photo.", "image"),
+        _ => ("Something went wrong", "Nothing was saved. Please try again in a moment.", "zap")
+    };
+
+    ViewData["Title"] = $"{Model.Code} · {title}";
+}
+
+<div class="fi-status fi-fade-in">
+    <div class="fi-status-code">@Model.Code</div>
+    <h1>@title</h1>
+    <p>@text</p>
+
+    @if (string.IsNullOrWhiteSpace(Model.Message) == false)
+    {
+        <div class="fi-alert fi-alert-info mt-3">@Icon.Get(icon, 18) <span>@Model.Message</span></div>
+    }
+
+    <div class="d-flex gap-2 justify-content-center mt-4 flex-wrap">
+        @if (signedIn)
+        {
+            <a class="fi-btn fi-btn-primary" href="/">@Icon.Get("home", 16) Dashboard</a>
+            <a class="fi-btn fi-btn-ghost" href="javascript:history.back()">@Icon.Get("arrow-left", 16) Go back</a>
+        }
+        else
+        {
+            <a class="fi-btn fi-btn-primary" href="/Account/Login">@Icon.Get("lock", 16) Sign in</a>
+        }
+    </div>
+
+    @if (Model.RequestId != null)
+    {
+        <p class="fi-hint justify-content-center mt-4">Request id <span class="fi-mono">@Model.RequestId</span></p>
+    }
+</div>

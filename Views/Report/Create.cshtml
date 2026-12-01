@@ -1,0 +1,118 @@
+@model FindIt.Presentation.Reports.ReportFormViewModel
+@{
+    bool found = Model.Form.Type == ItemType.Found;
+    ViewData["Title"] = found ? "Report a found item" : "Report a lost item";
+}
+
+<a class="fi-back" href="/">@Icon.Get("arrow-left", 15) Dashboard</a>
+
+<div class="fi-page-head">
+    <div>
+        <div class="fi-eyebrow">@Icon.Get(found ? "hand" : "alert", 14) New report</div>
+        <h1>@(found ? "I found something" : "I lost something")</h1>
+        <p class="fi-sub">@(found
+            ? "Thank you for helping! Describe what you found and where. Do not write private details such as names on cards; security records those."
+            : "Describe your item so people who found it can recognise it. Keep secret marks to yourself: you will use them to prove it is yours.")</p>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-xl-8">
+        <form action="/items" method="post" asp-antiforgery="true" enctype="multipart/form-data" class="fi-card fi-card-pad fi-form" novalidate>
+            <div asp-validation-summary="ModelOnly" class="fi-alert fi-alert-error"></div>
+
+            <div class="fi-steps">
+                <span class="fi-step"><i>1</i> Type</span>
+                <span class="fi-step"><i>2</i> Category</span>
+                <span class="fi-step"><i>3</i> Details</span>
+                <span class="fi-step"><i>4</i> Photo</span>
+            </div>
+
+            <div class="mb-4">
+                <span class="fi-label">What happened?</span>
+                <div class="fi-type-select">
+                    <input type="radio" id="typeFound" name="Form.Type" value="Found" checked="@found" />
+                    <label class="fi-type-option found" for="typeFound">
+                        <span class="ico tone-teal">@Icon.Get("hand", 22)</span>
+                        <span><b>I found an item</b><small>It is with me or at security</small></span>
+                    </label>
+                    <input type="radio" id="typeLost" name="Form.Type" value="Lost" checked="@(!found)" />
+                    <label class="fi-type-option lost" for="typeLost">
+                        <span class="ico tone-amber">@Icon.Get("alert", 22)</span>
+                        <span><b>I lost an item</b><small>I am looking for it</small></span>
+                    </label>
+                </div>
+            </div>
+
+            <div class="mb-4">
+                <span class="fi-label">Category</span>
+                <div class="fi-cat-select">
+                    @foreach (var c in Model.Categories)
+                    {
+                        <input type="radio" id="cat@(c.Id)" name="Form.CategoryId" value="@c.Id" checked="@(Model.Form.CategoryId == c.Id)" />
+                        <label for="cat@(c.Id)">@Icon.Get(Ui.CategoryIcon(c.Name), 16) @c.Name</label>
+                    }
+                </div>
+                <span asp-validation-for="Form.CategoryId"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="Form.Description" class="form-label">Short description</label>
+                <textarea asp-for="Form.Description" class="form-control" rows="3" maxlength="1000" data-fi-count="1000"
+                          placeholder="@(found ? "e.g. Black iPhone in a blue case" : "e.g. Brown leather wallet with a zip")"></textarea>
+                <span asp-validation-for="Form.Description"></span>
+            </div>
+
+            <div class="row g-3 mb-4">
+                <div class="col-md-7">
+                    <label asp-for="Form.Location" class="form-label">Where?</label>
+                    <input asp-for="Form.Location" class="form-control" maxlength="200" placeholder="e.g. Main Library, 2nd floor" list="placeList" />
+                    <datalist id="placeList">
+                        <option value="Main Library"></option><option value="Cafeteria"></option><option value="Lecture Hall 3, Building C"></option>
+                        <option value="Gym entrance"></option><option value="Parking lot B"></option><option value="Student Activities Center"></option>
+                    </datalist>
+                    <span asp-validation-for="Form.Location"></span>
+                </div>
+                <div class="col-md-5">
+                    <label asp-for="Form.EventDate" class="form-label">When?</label>
+                    <input asp-for="Form.EventDate" type="date" class="form-control" max="@DateTime.Today.ToString("yyyy-MM-dd")" />
+                    <span asp-validation-for="Form.EventDate"></span>
+                </div>
+            </div>
+
+            <div class="mb-4">
+                <span class="fi-label">Photo <span class="fi-muted fw-normal">(optional)</span></span>
+                <div class="fi-drop" data-fi-drop data-max-bytes="@Model.MaxPhotoBytes">
+                    <input asp-for="Form.Photo" type="file" accept="image/png,image/jpeg,image/webp,image/gif" />
+                    <img class="preview" alt="" hidden />
+                    <button type="button" class="fi-btn fi-btn-ghost fi-btn-sm fi-drop-clear" hidden>@Icon.Get("x", 14) Remove</button>
+                    <span class="ico">@Icon.Get("upload", 24)</span>
+                    <b>Drop a photo here or click to choose</b>
+                    <span class="fi-muted small" data-fi-drop-label>JPG, PNG or WEBP · up to @(Model.MaxPhotoBytes / 1048576) MB · never photograph IDs or bank cards</span>
+                </div>
+                <span asp-validation-for="Form.Photo"></span>
+            </div>
+
+            <div class="d-flex gap-2 justify-content-end flex-wrap">
+                <a class="fi-btn fi-btn-ghost fi-btn-lg" href="/">Cancel</a>
+                <button type="submit" class="fi-btn fi-btn-primary fi-btn-lg">@Icon.Get("send", 17) Submit report</button>
+            </div>
+        </form>
+    </div>
+
+    <div class="col-xl-4">
+        <div class="fi-card fi-card-pad fi-sticky">
+            <h3 class="h6 d-flex align-items-center gap-2 mb-3">@Icon.Get("shield", 18) How FindIt protects owners</h3>
+            <div class="d-flex flex-column gap-3 small">
+                <div class="d-flex gap-3"><span class="fi-stat-ico tone-indigo" style="width:36px;height:36px;border-radius:11px">@Icon.Get("eye", 16)</span><span><b>Public:</b> category, description, place, date and photo. Everyone can search these.</span></div>
+                <div class="d-flex gap-3"><span class="fi-stat-ico tone-violet" style="width:36px;height:36px;border-radius:11px">@Icon.Get("lock", 16)</span><span><b>Private:</b> contents and secret marks. Only security records and sees them.</span></div>
+                <div class="d-flex gap-3"><span class="fi-stat-ico tone-teal" style="width:36px;height:36px;border-radius:11px">@Icon.Get("shield-check", 16)</span><span><b>Verified:</b> the owner proves it is theirs; security compares and decides.</span></div>
+                <div class="d-flex gap-3"><span class="fi-stat-ico tone-amber" style="width:36px;height:36px;border-radius:11px">@Icon.Get("mail", 16)</span><span><b>Notified:</b> the claimant gets an email with the decision.</span></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

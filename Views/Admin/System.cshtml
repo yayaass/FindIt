@@ -1,0 +1,134 @@
+@model FindIt.Presentation.Admin.SystemViewModel
+@{
+    ViewData["Title"] = "System health";
+}
+
+<div class="fi-page-head">
+    <div>
+        <div class="fi-eyebrow">@Icon.Get("activity", 14) Administration · ADR-009</div>
+        <h1>System health</h1>
+        <p class="fi-sub">Read-only view of the email outbox (QAS5) and the security log (QAS1). Use the outage switch to show that decisions are saved even when email is down.</p>
+    </div>
+    <a class="fi-btn fi-btn-ghost" href="/admin/system">@Icon.Get("refresh", 16) Refresh</a>
+</div>
+
+<div class="fi-stats mb-4">
+    <div class="fi-stat"><span class="fi-stat-ico tone-amber">@Icon.Get("clock", 22)</span><div><div class="fi-stat-val">@Model.Outbox.Pending</div><div class="fi-stat-label">Emails pending</div></div></div>
+    <div class="fi-stat"><span class="fi-stat-ico tone-teal">@Icon.Get("send", 22)</span><div><div class="fi-stat-val">@Model.Outbox.Sent</div><div class="fi-stat-label">Emails sent</div></div></div>
+    <div class="fi-stat"><span class="fi-stat-ico tone-rose">@Icon.Get("x-circle", 22)</span><div><div class="fi-stat-val">@Model.Outbox.Failed</div><div class="fi-stat-label">Emails failed</div></div></div>
+    <div class="fi-stat"><span class="fi-stat-ico tone-violet">@Icon.Get("ban", 22)</span><div><div class="fi-stat-val">@Model.DeniedLast24Hours</div><div class="fi-stat-label">Blocked requests (24 h)</div></div></div>
+</div>
+
+<div class="row g-4">
+    <div class="col-xl-4">
+        <div class="fi-card fi-card-pad h-100">
+            <h3 class="h5 d-flex align-items-center gap-2">@Icon.Get("mail", 18) Email service</h3>
+            <dl class="fi-kv mt-3">
+                <dt>Sender</dt><dd>@(Model.EmailMode.Equals("Smtp", StringComparison.OrdinalIgnoreCase) ? "SMTP server" : "Fake sender (App_Data/emails)")</dd>
+                <dt>Status</dt>
+                <dd>
+                    @if (Model.OutageOn)
+                    {
+                        <span class="fi-switch"><span class="fi-dot bad"></span> <b class="text-danger">Outage simulated</b></span>
+                    }
+                    else
+                    {
+                        <span class="fi-switch"><span class="fi-dot ok"></span> <b style="color:var(--fi-found)">Reachable</b></span>
+                    }
+                </dd>
+                <dt>Retry policy</dt><dd>15 s → 30 s → 1 min → 2 min → 4 min → every 5 min</dd>
+            </dl>
+
+            @if (Model.OutageAllowed)
+            {
+                <form method="post" action="/admin/system/outage" asp-antiforgery="true" class="mt-3">
+                    <input type="hidden" name="on" value="@(Model.OutageOn ? "false" : "true")" />
+                    @if (Model.OutageOn)
+                    {
+                        <button class="fi-btn fi-btn-success fi-btn-block">@Icon.Get("check-circle", 16) Restore email service</button>
+                    }
+                    else
+                    {
+                        <button class="fi-btn fi-btn-danger fi-btn-block">@Icon.Get("zap", 16) Simulate email outage</button>
+                    }
+                </form>
+            }
+            <form method="post" action="/admin/system/retry" asp-antiforgery="true" class="mt-2">
+                <button class="fi-btn fi-btn-ghost fi-btn-block">@Icon.Get("refresh", 16) Retry pending emails now</button>
+            </form>
+        </div>
+    </div>
+
+    <div class="col-xl-8">
+        <div class="fi-card h-100">
+            <div class="fi-card-head"><h3>@Icon.Get("inbox", 17) Outbox (latest events)</h3><span class="fi-muted small">ClaimDecided events</span></div>
+            <div class="fi-table-wrap">
+                <table class="fi-table">
+                    <thead><tr><th>Message id</th><th>Claim</th><th>Recipient</th><th>Status</th><th>Attempts</th><th>Next / sent</th></tr></thead>
+                    <tbody>
+                        @if (Model.RecentEvents.Count == 0)
+                        {
+                            <tr><td colspan="6" class="fi-muted text-center py-4">No emails yet. Decide a claim to create one.</td></tr>
+                        }
+                        @foreach (var e in Model.RecentEvents)
+                        {
+                            <tr>
+                                <td class="fi-mono">@(e.MessageId.ToString("N").Substring(0, 8))…</td>
+                                <td>#@e.ClaimId</td>
+                                <td class="text-truncate" style="max-width:180px">@e.Recipient</td>
+                                <td>
+                                    @Ui.OutboxPill(e.Status)
+                                </td>
+                                <td>@e.Attempts</td>
+                                <td class="fi-row-sub">@(e.SentAt.HasValue ? "sent " + Ui.TimeAgo(e.SentAt.Value) : "next " + e.NextAttemptAt.ToString("HH:mm:ss") + " UTC")</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-6">
+        <div class="fi-card h-100">
+            <div class="fi-card-head"><h3>@Icon.Get("ban", 17) Security log</h3><span class="fi-muted small">refused requests (QAS1)</span></div>
+            <div class="fi-table-wrap">
+                <table class="fi-table">
+                    <tbody>
+                        @if (Model.SecurityLog.Count == 0)
+                        {
+                            <tr><td class="fi-muted text-center py-4">No refused requests yet.</td></tr>
+                        }
+                        @foreach (var a in Model.SecurityLog)
+                        {
+                            <tr>
+                                <td><div class="fi-row-title">@a.ActorName</div><div class="fi-row-sub fi-mono text-wrap">@a.Detail</div></td>
+                                <td class="text-end fi-row-sub text-nowrap">@Ui.TimeAgo(a.CreatedAt)</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-6">
+        <div class="fi-card h-100">
+            <div class="fi-card-head"><h3>@Icon.Get("activity", 17) Decision history</h3><span class="fi-muted small">audit trail (B5)</span></div>
+            <div class="fi-table-wrap">
+                <table class="fi-table">
+                    <tbody>
+                        @foreach (var a in Model.History)
+                        {
+                            <tr>
+                                <td style="width:150px"><span class="fi-pill @(a.Type == AuditEntryType.AccessDenied ? "fi-pill-rejected" : a.Type == AuditEntryType.EmailFailed ? "fi-pill-pending" : "fi-pill-neutral")">@a.Type</span></td>
+                                <td><div class="fi-row-sub text-wrap">@a.Detail</div><div class="fi-row-sub">@a.ActorName</div></td>
+                                <td class="text-end fi-row-sub text-nowrap">@Ui.TimeAgo(a.CreatedAt)</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>

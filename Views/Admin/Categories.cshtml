@@ -1,0 +1,58 @@
+@model List<CategoryView>
+@{
+    ViewData["Title"] = "Categories";
+}
+
+<div class="fi-page-head">
+    <div>
+        <div class="fi-eyebrow">@Icon.Get("tag", 14) Administration · QAS7</div>
+        <h1>Item categories</h1>
+        <p class="fi-sub">Categories are data, not code. A new category appears in the report form and the search filters immediately. A disabled category cannot be chosen for new reports, but its existing reports stay searchable.</p>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-4">
+        <div class="fi-card fi-card-pad fi-sticky">
+            <h3 class="h5 d-flex align-items-center gap-2">@Icon.Get("plus", 18) Add a category</h3>
+            <p class="fi-muted small">For example “Sports equipment” or “Umbrella”.</p>
+            <form method="post" action="/admin/categories" asp-antiforgery="true" class="fi-form">
+                <input name="name" class="form-control mb-3" maxlength="100" placeholder="Category name" required />
+                <button class="fi-btn fi-btn-primary fi-btn-block">@Icon.Get("plus", 16) Add category</button>
+            </form>
+            <div class="fi-alert fi-alert-info mt-4 mb-0 small">@Icon.Get("zap", 16) <span>No code change and no redeploy: the change is live for every user at once.</span></div>
+        </div>
+    </div>
+
+    <div class="col-lg-8">
+        <div class="fi-card">
+            <div class="fi-table-wrap">
+                <table class="fi-table">
+                    <thead><tr><th>Category</th><th>Reports</th><th>Status</th><th class="text-end">Actions</th></tr></thead>
+                    <tbody>
+                        @foreach (var c in Model)
+                        {
+                            <tr class="@(c.IsActive ? "" : "opacity-50")">
+                                <td>
+                                    <form method="post" action="/admin/categories/@c.Id/rename" asp-antiforgery="true" class="d-flex align-items-center gap-2">
+                                        <span class="fi-stat-ico tone-@Ui.CategoryTone(c.Name)" style="width:36px;height:36px;border-radius:11px">@Icon.Get(Ui.CategoryIcon(c.Name), 17)</span>
+                                        <input name="name" value="@c.Name" class="fi-input" style="max-width:220px;padding:7px 10px" maxlength="100" aria-label="Category name" />
+                                        <button class="fi-btn fi-btn-ghost fi-btn-sm" title="Rename">@Icon.Get("edit", 14)</button>
+                                    </form>
+                                </td>
+                                <td>@c.ItemCount</td>
+                                <td>@if (c.IsActive) { <span class="fi-pill fi-pill-approved">Active</span> } else { <span class="fi-pill fi-pill-neutral">Disabled</span> }</td>
+                                <td class="text-end">
+                                    <form method="post" action="/admin/categories/@c.Id/active" asp-antiforgery="true" class="fi-inline-form">
+                                        <input type="hidden" name="isActive" value="@(c.IsActive ? "false" : "true")" />
+                                        <button class="fi-btn @(c.IsActive ? "fi-btn-ghost" : "fi-btn-soft") fi-btn-sm">@Icon.Get(c.IsActive ? "ban" : "check", 14) @(c.IsActive ? "Disable" : "Enable")</button>
+                                    </form>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>

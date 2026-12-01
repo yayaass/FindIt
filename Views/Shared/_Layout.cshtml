@@ -1,47 +1,142 @@
-﻿<!DOCTYPE html>
+﻿@{
+    string role = User.RoleName();
+    string name = User.DisplayName();
+    string path = Context.Request.Path.Value ?? "/";
+    string query = Context.Request.QueryString.Value ?? "";
+
+    string Active(string prefix, bool exact = false)
+    {
+        bool match = exact ? path == prefix : path.StartsWith(prefix, StringComparison.OrdinalIgnoreCase);
+        return match ? "active" : "";
+    }
+
+    string toast = TempData["Toast"] as string ?? "";
+    string toastType = TempData["ToastType"] as string ?? "success";
+    string toastIcon = toastType switch { "error" => "x-circle", "warning" => "alert", "info" => "mail", _ => "check-circle" };
+}
+<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>@ViewData["Title"] - FindIt</title>
-    <script type="importmap"></script>
+    <title>@ViewData["Title"] · FindIt</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/FindIt.styles.css" asp-append-version="true" />
 </head>
 <body>
-    <header>
-        <nav class="navbar navbar-expand-sm navbar-toggleable-sm navbar-light bg-white border-bottom box-shadow mb-3">
-            <div class="container-fluid">
-                <a class="navbar-brand" asp-area="" asp-controller="Home" asp-action="Index">FindIt</a>
-                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target=".navbar-collapse" aria-controls="navbarSupportedContent"
-                        aria-expanded="false" aria-label="Toggle navigation">
-                    <span class="navbar-toggler-icon"></span>
-                </button>
-                <div class="navbar-collapse collapse d-sm-inline-flex justify-content-between">
-                    <ul class="navbar-nav flex-grow-1">
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Index">Home</a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
-                        </li>
-                    </ul>
-                </div>
-            </div>
+    <aside class="fi-sidebar" id="fiSidebar">
+        <a class="fi-brand" href="/">
+            <span class="fi-logo">@Icon.Get("search", 20)</span>
+            <span><strong>FindIt</strong><small>Lost &amp; Found</small></span>
+        </a>
+
+        <nav class="fi-nav">
+            <div class="fi-nav-label">Overview</div>
+            <a href="/" class="@Active("/", exact: true)">@Icon.Get("grid") Dashboard</a>
+            <a href="/items" class="@(path.Equals("/items", StringComparison.OrdinalIgnoreCase) ? "active" : "")">@Icon.Get("search") Browse items</a>
+
+            @if (role == RoleNames.Student)
+            {
+                <div class="fi-nav-label">Report</div>
+                <a href="/items/new?type=Found" class="@(path == "/items/new" && query.Contains("Found") ? "active" : "")">@Icon.Get("hand") I found something</a>
+                <a href="/items/new?type=Lost" class="@(path == "/items/new" && query.Contains("Lost") ? "active" : "")">@Icon.Get("alert") I lost something</a>
+
+                <div class="fi-nav-label">My activity</div>
+                <a href="/items/mine" class="@Active("/items/mine")">@Icon.Get("file") My reports</a>
+                <a href="/claims/mine" class="@Active("/claims/mine")">@Icon.Get("clipboard") My claims</a>
+            }
+            else if (role == RoleNames.Security)
+            {
+                <div class="fi-nav-label">Security desk</div>
+                <a href="/security/claims" class="@Active("/security/claims")">@Icon.Get("inbox") Claim queue</a>
+                <a href="/security/items" class="@(path.StartsWith("/security/items") && !query.Contains("AwaitingReturn") ? "active" : "")">@Icon.Get("lock") Found items</a>
+                <a href="/security/items?filter=AwaitingReturn" class="@(query.Contains("AwaitingReturn") ? "active" : "")">@Icon.Get("shield-check") Ready for handover</a>
+            }
+            else if (role == RoleNames.Administrator)
+            {
+                <div class="fi-nav-label">Administration</div>
+                <a href="/admin/users" class="@Active("/admin/users")">@Icon.Get("users") Users &amp; roles</a>
+                <a href="/admin/categories" class="@Active("/admin/categories")">@Icon.Get("tag") Categories</a>
+                <a href="/admin/system" class="@Active("/admin/system")">@Icon.Get("activity") System health</a>
+            }
         </nav>
-    </header>
-    <div class="container">
-        <main role="main" class="pb-3">
+
+        <div class="fi-side-card">
+            @if (role == RoleNames.Security)
+            {
+                <strong>Verify, then decide</strong>
+                <span>Compare each claim with the private details. Students never see them.</span>
+            }
+            else if (role == RoleNames.Administrator)
+            {
+                <strong>No code changes needed</strong>
+                <span>Categories and roles are data. Changes are live at once.</span>
+            }
+            else
+            {
+                <strong>Found something?</strong>
+                <span>Report it, then hand it to the campus security office.</span>
+            }
+        </div>
+
+        <div class="fi-user">
+            <div class="fi-avatar @Ui.RoleTone(role)">@Ui.Initials(name)</div>
+            <div style="min-width:0">
+                <div class="fi-user-name text-truncate">@name</div>
+                <div class="fi-user-role">@(role == RoleNames.Administrator ? "Administrator" : role == RoleNames.Security ? "Security staff" : "Student")</div>
+            </div>
+            <form asp-controller="Account" asp-action="Logout" method="post">
+                <button type="submit" title="Log out">@Icon.Get("logout", 16)</button>
+            </form>
+        </div>
+    </aside>
+    <div class="fi-backdrop" id="fiBackdrop"></div>
+
+    <div class="fi-main">
+        <header class="fi-topbar">
+            <button class="fi-menu-btn" data-fi-menu type="button" aria-label="Menu">@Icon.Get("menu")</button>
+            <form class="fi-topsearch" action="/items" method="get" role="search">
+                @Icon.Get("search", 17)
+                <input id="fiTopSearch" name="q" type="search" placeholder="Search items, places, categories…" autocomplete="off" value="@Context.Request.Query["q"]" />
+                <kbd>/</kbd>
+            </form>
+            <div class="fi-top-actions">
+                @if (role == RoleNames.Student)
+                {
+                    <a class="fi-btn fi-btn-ghost fi-hide-sm" href="/claims/mine">@Icon.Get("clipboard", 16) My claims</a>
+                    <a class="fi-btn fi-btn-primary" href="/items/new?type=Found">@Icon.Get("plus", 16) Report item</a>
+                }
+                else if (role == RoleNames.Security)
+                {
+                    <a class="fi-btn fi-btn-primary" href="/security/claims">@Icon.Get("inbox", 16) Open queue</a>
+                }
+                else if (role == RoleNames.Administrator)
+                {
+                    <a class="fi-btn fi-btn-primary" href="/admin/categories">@Icon.Get("plus", 16) New category</a>
+                }
+            </div>
+        </header>
+
+        <main class="fi-content fi-fade-in" role="main">
             @RenderBody()
         </main>
     </div>
 
-    <footer class="border-top footer text-muted">
-        <div class="container">
-            &copy; 2026 - FindIt - <a asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
+    @if (string.IsNullOrEmpty(toast) == false)
+    {
+        <div class="fi-toast-wrap">
+            <div class="fi-toast @toastType" role="status">
+                <span class="ico">@Icon.Get(toastIcon, 16)</span>
+                <span>@toast</span>
+                <button type="button" aria-label="Close">@Icon.Get("x", 14)</button>
+            </div>
         </div>
-    </footer>
+    }
+
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
     <script src="~/js/site.js" asp-append-version="true"></script>

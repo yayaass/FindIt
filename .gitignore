@@ -361,3 +361,8 @@ MigrationBackup/
 
 # Fody - auto-generated XML schema
 FodyWeavers.xsd
+# FindIt runtime data (photos, fake emails, SQLite files)
+App_Data/
+*.db
+FindIt.Tests/TestResults/
+tests/load/results/
