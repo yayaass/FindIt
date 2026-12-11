@@ -1,8 +1,169 @@
-﻿@{
-    ViewData["Title"] = "Home Page";
+﻿@model FindIt.Presentation.Home.DashboardViewModel
+@{
+    ViewData["Title"] = "Dashboard";
+    string firstName = Model.DisplayName.Split(' ')[0];
+    string greeting = DateTime.Now.Hour < 12 ? "Good morning" : DateTime.Now.Hour < 18 ? "Good afternoon" : "Good evening";
 }
 
-<div class="text-center">
-    <h1 class="display-4">Welcome</h1>
-    <p>Learn about <a href="https://learn.microsoft.com/aspnet/core">building Web apps with ASP.NET Core</a>.</p>
-</div>
+@if (Model.Role == RoleNames.Security)
+{
+    <section class="fi-hero mb-4">
+        <div class="fi-eyebrow">@Icon.Get("shield", 14) Security desk</div>
+        <h1>@greeting, @firstName</h1>
+        <p>@(Model.Queue.Count == 0 ? "No claims are waiting. Nice work." : $"{Model.Queue.Count} claim(s) are waiting for your decision. Compare each one with the private details before you approve.")</p>
+        <div class="d-flex gap-2 flex-wrap">
+            <a class="fi-btn fi-btn-white fi-btn-lg" href="/security/claims">@Icon.Get("inbox", 18) Review claims</a>
+            <a class="fi-btn fi-btn-ghost fi-btn-lg" href="/security/items">@Icon.Get("lock", 18) Record private details</a>
+        </div>
+        <div class="fi-hero-art" aria-hidden="true">
+            <div class="fi-float"><div class="fi-float-ico">@Icon.Get("inbox", 18)</div><b>@Model.Queue.Count pending</b>claims in the queue</div>
+            <div class="fi-float"><div class="fi-float-ico">@Icon.Get("lock", 18)</div><b>@Model.Stats.FoundWithoutDetails items</b>need private details</div>
+            <div class="fi-float"><div class="fi-float-ico">@Icon.Get("shield-check", 18)</div><b>@Model.Stats.AwaitingReturn approved</b>ready for handover</div>
+        </div>
+    </section>
+
+    <div class="fi-stats mb-2">
+        <a class="fi-stat" href="/security/claims"><span class="fi-stat-ico tone-amber">@Icon.Get("inbox", 22)</span><div><div class="fi-stat-val">@Model.Queue.Count</div><div class="fi-stat-label">Pending claims</div></div></a>
+        <a class="fi-stat" href="/security/items"><span class="fi-stat-ico tone-indigo">@Icon.Get("lock", 22)</span><div><div class="fi-stat-val">@Model.Stats.FoundWithoutDetails</div><div class="fi-stat-label">Need private details</div></div></a>
+        <a class="fi-stat" href="/security/items?filter=AwaitingReturn"><span class="fi-stat-ico tone-teal">@Icon.Get("shield-check", 22)</span><div><div class="fi-stat-val">@Model.Stats.AwaitingReturn</div><div class="fi-stat-label">Ready for handover</div></div></a>
+        <div class="fi-stat"><span class="fi-stat-ico tone-violet">@Icon.Get("check-circle", 22)</span><div><div class="fi-stat-val">@Model.Stats.Returned</div><div class="fi-stat-label">Returned to owners</div></div></div>
+    </div>
+
+    <div class="fi-section-title"><h2>Oldest claims first</h2><a href="/security/claims">Open the queue @Icon.Get("arrow-right", 15)</a></div>
+    if (Model.Queue.Count == 0)
+    {
+        <div class="fi-card"><div class="fi-empty"><div class="ico">@Icon.Get("check-circle", 32)</div><h3>Queue is empty</h3><p>New claims from students will appear here.</p></div></div>
+    }
+    else
+    {
+        <div class="fi-queue">
+            @foreach (var c in Model.Queue.Take(4))
+            {
+                <a class="fi-queue-item" href="/security/claims/@c.ClaimId">
+                    <div class="fi-queue-thumb"><partial name="_Thumb" model="new Thumb(c.PhotoFileName, c.CategoryName)" /></div>
+                    <div class="fi-queue-main">
+                        <div class="t">@c.ItemDescription</div>
+                        <div class="s"><span>@Icon.Get("user", 13) @c.ClaimantName</span><span>@Icon.Get("clock", 13) @Ui.TimeAgo(c.CreatedAt)</span></div>
+                    </div>
+                    <div class="fi-queue-side">
+                        @if (c.PendingOnSameItem > 1) { <span class="fi-pill fi-pill-pending">@c.PendingOnSameItem claims on this item</span> }
+                        <span class="fi-btn fi-btn-soft fi-btn-sm">Review @Icon.Get("arrow-right", 14)</span>
+                    </div>
+                </a>
+            }
+        </div>
+    }
+}
+else if (Model.Role == RoleNames.Administrator)
+{
+    <section class="fi-hero mb-4">
+        <div class="fi-eyebrow">@Icon.Get("sliders", 14) Administration</div>
+        <h1>@greeting, @firstName</h1>
+        <p>Manage accounts, roles and categories. Every change is live immediately, with no code change and no redeploy.</p>
+        <div class="d-flex gap-2 flex-wrap">
+            <a class="fi-btn fi-btn-white fi-btn-lg" href="/admin/categories">@Icon.Get("tag", 18) Manage categories</a>
+            <a class="fi-btn fi-btn-ghost fi-btn-lg" href="/admin/system">@Icon.Get("activity", 18) System health</a>
+        </div>
+    </section>
+
+    <div class="fi-stats">
+        <a class="fi-stat" href="/admin/users"><span class="fi-stat-ico tone-indigo">@Icon.Get("users", 22)</span><div><div class="fi-stat-val">@Model.UserCount</div><div class="fi-stat-label">Accounts</div></div></a>
+        <a class="fi-stat" href="/admin/categories"><span class="fi-stat-ico tone-teal">@Icon.Get("tag", 22)</span><div><div class="fi-stat-val">@Model.Categories.Count(c => c.IsActive)</div><div class="fi-stat-label">Active categories</div></div></a>
+        <a class="fi-stat" href="/admin/system"><span class="fi-stat-ico tone-amber">@Icon.Get("mail", 22)</span><div><div class="fi-stat-val">@Model.Outbox.Pending</div><div class="fi-stat-label">Emails waiting</div></div></a>
+        <a class="fi-stat" href="/admin/system"><span class="fi-stat-ico tone-rose">@Icon.Get("ban", 22)</span><div><div class="fi-stat-val">@Model.DeniedLast24Hours</div><div class="fi-stat-label">Blocked requests (24 h)</div></div></a>
+    </div>
+
+    <div class="row g-4 mt-1">
+        <div class="col-lg-7">
+            <div class="fi-card h-100">
+                <div class="fi-card-head"><h2>@Icon.Get("activity", 18) Recent activity</h2><a href="/admin/system" class="fw-semibold small">See all</a></div>
+                <div class="fi-table-wrap">
+                    <table class="fi-table">
+                        <tbody>
+                            @foreach (var a in Model.RecentAudit)
+                            {
+                                <tr>
+                                    <td style="width:44px"><span class="fi-stat-ico @(a.Type == AuditEntryType.AccessDenied ? "tone-rose" : "tone-indigo")" style="width:34px;height:34px;border-radius:10px">@Icon.Get(a.Type == AuditEntryType.AccessDenied ? "ban" : "activity", 16)</span></td>
+                                    <td><div class="fi-row-title">@a.Type</div><div class="fi-row-sub text-truncate" style="max-width:420px">@a.Detail</div></td>
+                                    <td class="text-end fi-row-sub text-nowrap">@a.ActorName<br />@Ui.TimeAgo(a.CreatedAt)</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-5">
+            <div class="fi-card h-100">
+                <div class="fi-card-head"><h2>@Icon.Get("tag", 18) Categories</h2><a href="/admin/categories" class="fw-semibold small">Manage</a></div>
+                <div class="fi-card-body d-flex flex-wrap gap-2">
+                    @foreach (var c in Model.Categories)
+                    {
+                        <span class="fi-chip @(c.IsActive ? "" : "opacity-50")">@Icon.Get(Ui.CategoryIcon(c.Name), 14) @c.Name <span class="fi-muted">@c.ItemCount</span></span>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+}
+else
+{
+    <section class="fi-hero mb-4">
+        <div class="fi-eyebrow">@Icon.Get("sparkles", 14) Campus lost &amp; found</div>
+        <h1>@greeting, @firstName</h1>
+        <p>Lost something? Search what others have found. Found something? Report it in under a minute and help it get home.</p>
+        <div class="d-flex gap-2 flex-wrap">
+            <a class="fi-btn fi-btn-white fi-btn-lg" href="/items?type=Found">@Icon.Get("search", 18) Search found items</a>
+            <a class="fi-btn fi-btn-ghost fi-btn-lg" href="/items/new?type=Found">@Icon.Get("hand", 18) I found something</a>
+            <a class="fi-btn fi-btn-ghost fi-btn-lg" href="/items/new?type=Lost">@Icon.Get("alert", 18) I lost something</a>
+        </div>
+        <div class="fi-hero-art" aria-hidden="true">
+            <div class="fi-float"><div class="fi-float-ico">@Icon.Get("package", 18)</div><b>@Model.Stats.OpenFound found</b>waiting for owners</div>
+            <div class="fi-float"><div class="fi-float-ico">@Icon.Get("alert", 18)</div><b>@Model.Stats.OpenLost lost</b>reports open</div>
+            <div class="fi-float"><div class="fi-float-ico">@Icon.Get("check-circle", 18)</div><b>@Model.Stats.Returned returned</b>happy owners</div>
+        </div>
+    </section>
+
+    <div class="fi-stats">
+        <a class="fi-stat" href="/items?type=Found"><span class="fi-stat-ico tone-teal">@Icon.Get("package", 22)</span><div><div class="fi-stat-val">@Model.Stats.OpenFound</div><div class="fi-stat-label">Found items open</div></div></a>
+        <a class="fi-stat" href="/items?type=Lost"><span class="fi-stat-ico tone-amber">@Icon.Get("alert", 22)</span><div><div class="fi-stat-val">@Model.Stats.OpenLost</div><div class="fi-stat-label">Lost reports open</div></div></a>
+        <a class="fi-stat" href="/claims/mine"><span class="fi-stat-ico tone-indigo">@Icon.Get("clipboard", 22)</span><div><div class="fi-stat-val">@Model.MyClaims.Count(c => c.Status == ClaimStatus.Pending)</div><div class="fi-stat-label">My pending claims</div></div></a>
+        <a class="fi-stat" href="/items/mine"><span class="fi-stat-ico tone-violet">@Icon.Get("file", 22)</span><div><div class="fi-stat-val">@Model.MyReportCount</div><div class="fi-stat-label">My reports</div></div></a>
+    </div>
+
+    if (Model.MyClaims.Any())
+    {
+        var latest = Model.MyClaims.First();
+        <div class="fi-card mt-4">
+            <div class="fi-card-body d-flex align-items-center gap-3 flex-wrap">
+                <span class="fi-stat-ico @(latest.Status == ClaimStatus.Approved ? "tone-teal" : latest.Status == ClaimStatus.Rejected ? "tone-rose" : "tone-amber")">@Icon.Get(latest.Status == ClaimStatus.Approved ? "check-circle" : latest.Status == ClaimStatus.Rejected ? "x-circle" : "clock", 22)</span>
+                <div class="flex-grow-1" style="min-width:220px">
+                    <div class="fi-row-sub">Your latest claim</div>
+                    <div class="fi-row-title">@latest.ItemDescription</div>
+                </div>
+                @Ui.ClaimPill(latest.Status)
+                <a class="fi-btn fi-btn-ghost fi-btn-sm" href="/claims/mine">Track my claims @Icon.Get("arrow-right", 14)</a>
+            </div>
+        </div>
+    }
+
+    <div class="fi-section-title"><h2>Recently found on campus</h2><a href="/items?type=Found">See all @Icon.Get("arrow-right", 15)</a></div>
+    if (Model.RecentFound.Count == 0)
+    {
+        <div class="fi-card"><div class="fi-empty"><div class="ico">@Icon.Get("package", 32)</div><h3>Nothing found yet</h3><p>Found items reported by students appear here.</p></div></div>
+    }
+    else
+    {
+        <div class="fi-grid">
+            @foreach (var item in Model.RecentFound) { <partial name="_ItemCard" model="item" /> }
+        </div>
+    }
+
+    if (Model.RecentLost.Count > 0)
+    {
+        <div class="fi-section-title"><h2>Students are looking for</h2><a href="/items?type=Lost">See all @Icon.Get("arrow-right", 15)</a></div>
+        <div class="fi-grid">
+            @foreach (var item in Model.RecentLost) { <partial name="_ItemCard" model="item" /> }
+        </div>
+    }
+}

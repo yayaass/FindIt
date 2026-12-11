@@ -1,0 +1,60 @@
+# One command to run FindIt:   docker compose up --build
+#   FindIt         http://localhost:8080
+#   Email inbox    http://localhost:5001   (smtp4dev: shows every email FindIt sends)
+#
+# Three runnable parts, as in the M2 container and deployment views:
+#   web  = FindIt Web Application (ASP.NET Core MVC + notification worker)
+#   db   = SQL Server database (separate part, ADR-003)
+#   smtp = stand-in for the external email service (T8)
+
+services:
+  db:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    container_name: findit-db
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_SA_PASSWORD: "FindIt_Strong!Pass123"
+      MSSQL_PID: "Express"
+    ports:
+      - "14333:1433"
+    volumes:
+      - findit-db:/var/opt/mssql
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P \"$$MSSQL_SA_PASSWORD\" -C -Q \"SELECT 1\" || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 15
+      start_period: 30s
+
+  smtp:
+    image: rnwood/smtp4dev:v3
+    container_name: findit-smtp
+    ports:
+      - "5001:80"
+
+  web:
+    build: .
+    container_name: findit-web
+    depends_on:
+      db:
+        condition: service_healthy
+      smtp:
+        condition: service_started
+    environment:
+      ASPNETCORE_ENVIRONMENT: "Development"
+      UseHttpsRedirection: "false"
+      ConnectionStrings__conString: "Server=db,1433;Database=FindIt;User Id=sa;Password=FindIt_Strong!Pass123;TrustServerCertificate=True;Encrypt=True"
+      Database__Provider: "SqlServer"
+      Storage__PhotoFolder: "/app/data/photos"
+      Email__Mode: "Smtp"
+      Email__Smtp__Host: "smtp"
+      Email__Smtp__Port: "25"
+      Email__FakeOutputFolder: "/app/data/emails"
+    ports:
+      - "8080:8080"
+    volumes:
+      - findit-photos:/app/data/photos
+
+volumes:
+  findit-db:
+  findit-photos:

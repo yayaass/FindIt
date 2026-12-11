@@ -1,0 +1,46 @@
+@model FindIt.Presentation.Identity.RegisterViewModel
+@{
+    ViewData["Title"] = "Create account";
+    Layout = "_AuthLayout";
+}
+
+<div class="fi-eyebrow">@Icon.Get("user", 14) Students</div>
+<h2>Create your account</h2>
+<p class="fi-muted mb-4">Every new account is a student account. Only an administrator can give staff roles.</p>
+
+<form asp-action="Register" method="post" class="fi-form">
+    <div asp-validation-summary="ModelOnly" class="fi-alert fi-alert-error"></div>
+
+    <div class="mb-3">
+        <label asp-for="DisplayName" class="form-label">Full name</label>
+        <input asp-for="DisplayName" class="form-control" placeholder="Yara Ahmed" autofocus />
+        <span asp-validation-for="DisplayName"></span>
+    </div>
+
+    <div class="mb-3">
+        <label asp-for="Email" class="form-label">University email</label>
+        <input asp-for="Email" class="form-control" placeholder="name@university.edu" autocomplete="username" />
+        <span asp-validation-for="Email"></span>
+    </div>
+
+    <div class="row g-3 mb-4">
+        <div class="col-sm-6">
+            <label asp-for="Password" class="form-label"></label>
+            <input asp-for="Password" class="form-control" autocomplete="new-password" />
+            <span asp-validation-for="Password"></span>
+        </div>
+        <div class="col-sm-6">
+            <label asp-for="ConfirmPassword" class="form-label">Confirm</label>
+            <input asp-for="ConfirmPassword" class="form-control" autocomplete="new-password" />
+            <span asp-validation-for="ConfirmPassword"></span>
+        </div>
+        <div class="col-12"><div class="fi-hint">@Icon.Get("lock", 13) At least 8 characters, with an uppercase letter, a lowercase letter and a digit.</div></div>
+    </div>
+
+    <button type="submit" class="fi-btn fi-btn-primary fi-btn-lg fi-btn-block">Create account @Icon.Get("arrow-right", 18)</button>
+    <p class="text-center mt-4 mb-0 fi-muted">Already registered? <a asp-action="Login" class="fw-semibold">Sign in</a></p>
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] · FindIt</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body>
+    <div class="fi-auth">
+        <section class="fi-auth-art">
+            <a class="fi-brand" href="/">
+                <span class="fi-logo">@Icon.Get("search", 20)</span>
+                <span><strong>FindIt</strong><small>University Lost &amp; Found</small></span>
+            </a>
+
+            <div>
+                <h1>Lost it on campus? Let&rsquo;s get it back to you.</h1>
+                <p>Report what you lost or found, search every report in seconds, and claim your item. Campus security verifies each claim against private details only they can see.</p>
+
+                <div class="fi-auth-cards" aria-hidden="true">
+                    <div class="fi-mini">
+                        <span class="i tone-teal">@Icon.Get("smartphone", 20)</span>
+                        <span><b>Black iPhone found</b><small>Main Library · 2 days ago</small></span>
+                    </div>
+                    <div class="fi-mini">
+                        <span class="i tone-amber">@Icon.Get("shield-check", 20)</span>
+                        <span><b>Claim approved</b><small>Email sent to the owner</small></span>
+                    </div>
+                    <div class="fi-mini">
+                        <span class="i tone-violet">@Icon.Get("key", 20)</span>
+                        <span><b>Keys returned</b><small>Handed over after ID check</small></span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="fi-auth-foot">
+                <span>@Icon.Get("lock", 15) Private details stay private</span>
+                <span>@Icon.Get("mail", 15) Email updates</span>
+                <span>@Icon.Get("shield", 15) Verified by security</span>
+            </div>
+        </section>
+
+        <section class="fi-auth-form">
+            <div class="fi-auth-box fi-fade-in">
+                @RenderBody()
+            </div>
+        </section>
+    </div>
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

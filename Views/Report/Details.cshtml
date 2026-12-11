@@ -1,0 +1,82 @@
+@model FindIt.Presentation.Reports.ItemDetailsViewModel
+@{
+    var item = Model.Item;
+    ViewData["Title"] = item.Description;
+}
+
+<a class="fi-back" href="/items">@Icon.Get("arrow-left", 15) All items</a>
+
+<div class="row g-4">
+    <div class="col-lg-6">
+        <div class="fi-detail-media">
+            @if (string.IsNullOrEmpty(item.PhotoFileName) == false)
+            {
+                <img src="/photos/@item.PhotoFileName" alt="@item.Description" />
+            }
+            else
+            {
+                <div class="fi-ph tone-@Ui.CategoryTone(item.CategoryName)">@Icon.Get(Ui.CategoryIcon(item.CategoryName), 110)</div>
+            }
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="d-flex gap-2 align-items-center mb-3 flex-wrap">
+            @Ui.TypeBadge(item.Type)
+            @Ui.StatusPill(item.Status)
+            @if (item.IsMine) { <span class="fi-pill fi-pill-neutral">@Icon.Get("user", 13) Reported by you</span> }
+        </div>
+        <div class="fi-item-cat mb-1">@Icon.Get(Ui.CategoryIcon(item.CategoryName), 14) @item.CategoryName</div>
+        <h1 class="mb-3" style="font-size:2rem">@item.Description</h1>
+
+        <div class="fi-facts mb-4">
+            <div class="fi-fact"><small>@Icon.Get("map-pin", 13) Where</small><div>@item.Location</div></div>
+            <div class="fi-fact"><small>@Icon.Get("calendar", 13) When</small><div>@Ui.Date(item.EventDate)</div></div>
+            <div class="fi-fact"><small>@Icon.Get("tag", 13) Category</small><div>@item.CategoryName</div></div>
+            <div class="fi-fact"><small>@Icon.Get("clock", 13) Reported</small><div>@Ui.TimeAgo(item.CreatedAt)</div></div>
+        </div>
+
+        @if (item.Type == ItemType.Found)
+        {
+            <div class="fi-private-note mb-4">
+                @Icon.Get("eye-off", 20)
+                <span>Contents and identifying marks are kept private by campus security. To claim this item you will describe them, and security will compare.</span>
+            </div>
+        }
+
+        @if (Model.IsStudent)
+        {
+            if (Model.MyClaim != null)
+            {
+                <div class="fi-card fi-card-pad mb-3">
+                    <div class="d-flex justify-content-between align-items-center gap-2 flex-wrap">
+                        <div><div class="fi-row-sub">Your claim #@Model.MyClaim.ClaimId · @Ui.TimeAgo(Model.MyClaim.CreatedAt)</div><div class="fi-row-title">@(Model.MyClaim.Status == ClaimStatus.Pending ? "Security is reviewing your claim" : Model.MyClaim.Status == ClaimStatus.Approved ? "Approved: bring your student ID to the security office" : "Your claim was not approved")</div></div>
+                        @Ui.ClaimPill(Model.MyClaim.Status)
+                    </div>
+                    @if (string.IsNullOrEmpty(Model.MyClaim.DecisionReason) == false)
+                    {
+                        <div class="fi-reason">@Model.MyClaim.DecisionReason</div>
+                    }
+                </div>
+            }
+
+            if (Model.CanClaim)
+            {
+                <a class="fi-btn fi-btn-primary fi-btn-lg" href="/items/@item.Id/claim">@Icon.Get("hand", 18) This is mine: claim it</a>
+            }
+            else if (item.Type == ItemType.Lost && item.IsMine == false)
+            {
+                <div class="fi-alert fi-alert-info">@Icon.Get("hand", 18) <span>Have you found this item? Please bring it to the campus security office and report it as found.</span></div>
+            }
+            else if (item.Status == ItemStatus.Returned)
+            {
+                <div class="fi-alert fi-alert-success">@Icon.Get("check-circle", 18) <span>This item was returned to its owner.</span></div>
+            }
+        }
+
+        @if (Model.IsSecurity)
+        {
+            <a class="fi-btn fi-btn-dark fi-btn-lg" href="/security/items/@item.Id">@Icon.Get("lock", 18) Open the security view</a>
+        }
+    </div>
+</div>

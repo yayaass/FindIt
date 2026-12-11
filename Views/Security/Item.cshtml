@@ -1,0 +1,101 @@
+@model FindIt.Presentation.Security.SecurityItemViewModel
+@{
+    var v = Model.View;
+    var item = v.Item;
+    ViewData["Title"] = $"Item #{item.Id}";
+    bool canReturn = item.Status == ItemStatus.ClaimApproved;
+}
+
+<a class="fi-back" href="/security/items">@Icon.Get("arrow-left", 15) Found items</a>
+
+<div class="fi-page-head">
+    <div>
+        <div class="fi-eyebrow">@Icon.Get("package", 14) Item #@item.Id · security view</div>
+        <h1>@item.Description</h1>
+        <p class="fi-sub">@item.CategoryName · @item.Location · @Ui.Date(item.EventDate)</p>
+    </div>
+    <div class="d-flex gap-2 align-items-center">@Ui.TypeBadge(item.Type) @Ui.StatusPill(item.Status)</div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-5">
+        <div class="fi-detail-media mb-4"><partial name="_Thumb" model="new Thumb(item.PhotoFileName, item.CategoryName, 96)" /></div>
+
+        <div class="fi-card fi-card-pad">
+            <dl class="fi-kv m-0">
+                <dt>Reported by</dt><dd>@v.ReporterName<br /><span class="fi-muted small">@v.ReporterEmail</span></dd>
+                <dt>Reported</dt><dd>@Ui.TimeAgo(item.CreatedAt)</dd>
+                <dt>Public page</dt><dd><a href="/items/@item.Id">What students see @Icon.Get("arrow-right", 13)</a></dd>
+            </dl>
+        </div>
+    </div>
+
+    <div class="col-lg-7">
+        @if (canReturn)
+        {
+            <div class="fi-card fi-card-pad mb-4" style="border-color:#a7f3d0;background:linear-gradient(160deg,#f0fdf7,#fff)">
+                <div class="d-flex gap-3 align-items-start">
+                    <span class="fi-stat-ico tone-teal">@Icon.Get("shield-check", 22)</span>
+                    <div class="flex-grow-1">
+                        <h3 class="h5 mb-1">Ready for handover</h3>
+                        <p class="fi-muted mb-3">A claim was approved. Check the owner's student ID, give them the item, then close the case.</p>
+                        <form method="post" action="/security/items/@item.Id/return" asp-antiforgery="true" data-confirm="Did you check the owner's ID and hand over the item?">
+                            <button class="fi-btn fi-btn-success fi-btn-lg">@Icon.Get("check-circle", 18) Mark as returned</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        }
+        else if (item.Status == ItemStatus.Returned)
+        {
+            <div class="fi-alert fi-alert-success">@Icon.Get("check-circle", 18) <span>This item was returned to its owner. The case is closed.</span></div>
+        }
+
+        @if (item.Type == ItemType.Found)
+        {
+            <div class="fi-card mb-4">
+                <div class="fi-card-head">
+                    <h3>@Icon.Get("lock", 17) Private details</h3>
+                    <span class="fi-pill fi-pill-private">@Icon.Get("eye-off", 12) Hidden from students</span>
+                </div>
+                <form method="post" action="/security/items/@item.Id/details" asp-antiforgery="true" class="fi-card-body fi-form">
+                    <div class="mb-3">
+                        <label class="form-label" for="Details_Contents">Contents</label>
+                        <textarea id="Details_Contents" name="Details.Contents" class="form-control" rows="3" maxlength="1000" placeholder="What is inside? Cards, cash, documents, lock-screen picture…">@Model.Details.Contents</textarea>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label" for="Details_DistinguishingMarks">Distinguishing marks</label>
+                        <textarea id="Details_DistinguishingMarks" name="Details.DistinguishingMarks" class="form-control" rows="3" maxlength="1000" placeholder="Scratches, stickers, engravings, initials, serial number…">@Model.Details.DistinguishingMarks</textarea>
+                    </div>
+                    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+                        <span class="fi-hint m-0">@(v.PrivateDetails != null ? $"Last saved by {v.PrivateDetails.RecordedByName}, {Ui.TimeAgo(v.PrivateDetails.RecordedAt)}" : "Not recorded yet")</span>
+                        <button class="fi-btn fi-btn-dark">@Icon.Get("lock", 15) Save private details</button>
+                    </div>
+                </form>
+            </div>
+        }
+
+        <div class="fi-card">
+            <div class="fi-card-head"><h3>@Icon.Get("clipboard", 17) Claims</h3><span class="fi-muted small">@Model.Claims.Count</span></div>
+            @if (Model.Claims.Count == 0)
+            {
+                <div class="fi-card-body fi-muted">No one has claimed this item yet.</div>
+            }
+            else
+            {
+                <table class="fi-table">
+                    <tbody>
+                        @foreach (var c in Model.Claims)
+                        {
+                            <tr>
+                                <td><div class="d-flex align-items-center gap-2"><span class="fi-avatar sm">@Ui.Initials(c.ClaimantName)</span><div><div class="fi-row-title">@c.ClaimantName</div><div class="fi-row-sub">#@c.ClaimId · @Ui.TimeAgo(c.CreatedAt)</div></div></div></td>
+                                <td>@Ui.ClaimPill(c.Status)</td>
+                                <td class="text-end"><a class="fi-btn fi-btn-ghost fi-btn-sm" href="/security/claims/@c.ClaimId">@(c.Status == ClaimStatus.Pending ? "Review" : "View")</a></td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            }
+        </div>
+    </div>
+</div>

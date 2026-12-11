@@ -1,0 +1,9 @@
+@model Thumb
+@if (string.IsNullOrEmpty(Model.Photo) == false)
+{
+    <img src="/photos/@Model.Photo" alt="" loading="lazy" />
+}
+else
+{
+    <div class="fi-ph tone-@Ui.CategoryTone(Model.Category)">@Icon.Get(Ui.CategoryIcon(Model.Category), Model.Size)</div>
+}
