@@ -1,0 +1,49 @@
+// FindIt M2 - Container view (C4 Level 2). Person 2.
+// Render: dot -Tpng -Gdpi=220 findit_container.dot -o findit_container.png
+digraph findit_container {
+  graph [rankdir=TB, fontname="Helvetica", fontsize=13, nodesep=0.5, ranksep=0.8, pad=0.3, splines=true,
+         label=<<b>FindIt - Container View (C4 Level 2)</b>>, labelloc=t, fontsize=18];
+  node  [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=10, fontcolor=white, color="#0B3C6F", penwidth=1.2, margin="0.18,0.10"];
+  edge  [fontname="Helvetica", fontsize=9, color="#222222", arrowsize=0.8];
+
+  // ---------- Persons ----------
+  {rank=same;
+    Student  [fillcolor="#08427B", label=<<b>Student</b><br/><font point-size="8">[Person]<br/>Reports, searches,<br/>claims items</font>>];
+    Security [fillcolor="#08427B", label=<<b>Security Staff</b><br/><font point-size="8">[Person]<br/>Reviews claims,<br/>hands over items</font>>];
+    Admin    [fillcolor="#08427B", label=<<b>Administrator</b><br/><font point-size="8">[Person]<br/>Manages users,<br/>roles, categories</font>>];
+  }
+
+  // ---------- FindIt system boundary ----------
+  subgraph cluster_findit {
+    label=<<b>FindIt</b> <font point-size="9">[Software System]</font>>; fontsize=12; labeljust=l; style="rounded,dashed"; color="#555555"; fontcolor="#111111";
+
+    WebApp [fillcolor="#1168BD", width=3.2, label=<<b>Web Application</b><br/><font point-size="8">[Container: ASP.NET Core MVC, C#]<br/><br/>Serves the pages, checks the user's role<br/>on the server for every request, runs the<br/>report, search, claim and review workflow,<br/>and sends queued emails in the background<br/>(notification worker)</font>>];
+
+    {rank=same;
+      Database [shape=cylinder, fillcolor="#1168BD", label=<<b>Database</b><br/><font point-size="8">[Container: SQL Server]<br/><br/>Stores users and roles, items<br/>(public fields), private details,<br/>claims, categories, outbox,<br/>security log</font>>];
+      Photos   [shape=folder, fillcolor="#1168BD", label=<<b>Photo Folder</b><br/><font point-size="8">[Container: files on the<br/>web server's disk]<br/><br/>Optional item photos<br/>(size limits, T5)</font>>];
+    }
+  }
+
+  // ---------- External system ----------
+  Email [fillcolor="#666666", color="#444444", label=<<b>Email Service</b><br/><font point-size="8">[External System]<br/>Delivers notification<br/>emails</font>>];
+
+  // ---------- Relationships ----------
+  Student  -> WebApp [label=<Reports items, searches,<br/>submits claims<br/><i>[HTTPS]</i>>];
+  Security -> WebApp [label=<Reviews claims, records private<br/>details, marks items Returned<br/><i>[HTTPS]</i>>];
+  Admin    -> WebApp [label=<Manages users, roles,<br/>and categories<br/><i>[HTTPS]</i>>];
+  WebApp -> Database [dir=both, label=<Reads and writes data<br/><i>[Entity Framework Core, SQL]</i>>];
+  WebApp -> Photos   [dir=both, label=<Saves and reads<br/>item photos<br/><i>[file system]</i>>];
+  WebApp -> Email    [label=<Sends claim-decision emails<br/>(from the outbox, after the<br/>decision is saved)<br/><i>[SMTP or provider HTTPS API]</i>>];
+
+  // ---------- Legend ----------
+  Legend [shape=plaintext, fontcolor=black, style="", label=<
+    <table border="1" cellborder="1" cellspacing="0" cellpadding="4">
+      <tr><td rowspan="2" bgcolor="#EEEEEE"><b>Legend</b></td>
+          <td bgcolor="#08427B"><font color="white">Person</font></td>
+          <td bgcolor="#1168BD"><font color="white">Container (part or store of FindIt)</font></td>
+          <td bgcolor="#666666"><font color="white">External system</font></td></tr>
+      <tr><td>- - - frame</td><td>FindIt system boundary</td><td>→ request or data flow [protocol in italics]</td></tr>
+    </table>>];
+  Database -> Legend [style=invis];
+}

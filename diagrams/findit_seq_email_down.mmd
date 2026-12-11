@@ -1,0 +1,39 @@
+sequenceDiagram
+    participant OB as Officer's browser
+    participant CS as ClaimService
+    participant NS as NotificationService
+    participant DC as FindItDbContext (and Database)
+    participant NW as NotificationWorker
+    participant SE as SmtpEmailSender
+    participant ES as Email Service (external)
+
+    rect rgb(232, 238, 245)
+    Note over OB,ES: PART 1. The decision request. The email service is not involved. (AuthorizationFilter and SecurityController as in Sequence 1)
+    OB->>CS: 1 decision request (IF4), steps 1 to 5 of Sequence 1
+    CS->>NS: 2 Queue(ClaimDecided)
+    NS->>DC: 3 add a Pending event to the outbox
+    CS->>DC: 4 SaveChanges(): claim, item status, history and event in one transaction (ADR-006)
+    DC-->>CS: 5 saved
+    CS-->>OB: 6 303 redirect to the claim queue, no error
+    end
+
+    rect rgb(253, 240, 224)
+    Note over OB,ES: PART 2. Later, in the background. The email service is down.
+    NW->>DC: 7 read a Pending event that is due (message id M1)
+    NW->>SE: 8 Send(M1, to, subject, body)
+    SE->>ES: 9 SMTP or provider API request
+    ES--xSE: 10 no answer
+    SE-->>NW: 11 TemporaryFailure
+    NW->>DC: 12 keep the event Pending, count the attempt, plan the next one
+    Note over DC,ES: The decision is not touched. Steps 7 to 12 repeat at the retry interval until the service answers or the time limit is reached (ADR-004).
+    end
+
+    rect rgb(226, 240, 217)
+    Note over OB,ES: PART 3. The email service is back.
+    NW->>SE: 13 Send(M1, to, subject, body), same message id
+    SE->>ES: 14 SMTP or provider API request
+    ES-->>SE: 15 accepted, the email reaches the claimant (outside FindIt)
+    SE-->>NW: 16 Sent
+    NW->>DC: 17 mark the event Sent
+    Note over DC,ES: If the time limit is reached or the address is rejected (PermanentFailure), the worker marks the event Failed and writes the failure to the audit log instead (ADR-004).
+    end

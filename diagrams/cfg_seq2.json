@@ -1,0 +1,40 @@
+{
+ "theme": "base",
+ "themeVariables": {
+  "fontFamily": "Helvetica, Arial, sans-serif",
+  "fontSize": "14px",
+  "actorBkg": "#2E75B6",
+  "actorBorder": "#1F4E79",
+  "actorTextColor": "#FFFFFF",
+  "actorLineColor": "#9AA7B5",
+  "signalColor": "#222222",
+  "signalTextColor": "#222222",
+  "labelBoxBkgColor": "#1F4E79",
+  "labelBoxBorderColor": "#1F4E79",
+  "labelTextColor": "#FFFFFF",
+  "loopTextColor": "#1F4E79",
+  "noteBkgColor": "#FFF4D6",
+  "noteBorderColor": "#C9A227",
+  "noteTextColor": "#333333",
+  "activationBkgColor": "#E8EEF5",
+  "activationBorderColor": "#1F4E79",
+  "sequenceNumberColor": "#FFFFFF"
+ },
+ "sequence": {
+  "actorMargin": 8,
+  "width": 150,
+  "height": 48,
+  "boxMargin": 8,
+  "boxTextMargin": 6,
+  "noteMargin": 6,
+  "messageMargin": 20,
+  "mirrorActors": false,
+  "useMaxWidth": false,
+  "wrap": true,
+  "messageAlign": "center",
+  "showSequenceNumbers": false,
+  "messageFontSize": 14,
+  "noteFontSize": 14,
+  "actorFontSize": 13
+ }
+}

@@ -1,0 +1,72 @@
+// FindIt M2 - Data view (logical data model). Person 3.
+// Render: dot -Tpng -Gdpi=220 findit_data.dot -o findit_data.png
+digraph findit_data {
+  graph [rankdir=TB, fontname="Helvetica", fontsize=13, nodesep=0.35, ranksep=0.7, pad=0.2, splines=true, newrank=true, compound=true];
+  node  [shape=plaintext, fontname="Helvetica", fontsize=11];
+  edge  [fontname="Helvetica", fontsize=10, color="#444444", arrowhead=crow, arrowtail=tee, dir=both, arrowsize=0.8];
+
+  subgraph cluster_internal {
+    {rank=same; User; AuditLogEntry; OutboxEvent;}
+    label=<<b>INTERNAL data</b>  (never shown on student pages)>; labeljust=l; style="rounded,dashed"; color="#7F7F7F"; fontcolor="#444444";
+    User [label=<
+      <table border="1" cellborder="0" cellspacing="0" cellpadding="3" color="#1F1F1F">
+        <tr><td bgcolor="#666666"><font color="white"><b>User</b>  (UserService)</font></td></tr>
+        <tr><td align="left" bgcolor="#F2F2F2">Id (PK)<br align="left"/>Email<br align="left"/>DisplayName<br align="left"/>Role (Student, Security, Administrator)<br align="left"/>IsActive<br align="left"/></td></tr>
+        <tr><td align="left" bgcolor="#FFFFFF"><i>Every "FK User" field in the other<br align="left"/>entities points here (1 to many).</i><br align="left"/></td></tr>
+      </table>>];
+    AuditLogEntry [label=<
+      <table border="2" cellborder="0" cellspacing="0" cellpadding="3" color="#1F1F1F">
+        <tr><td bgcolor="#666666"><font color="white"><b>AuditLogEntry</b>  (AuditLogService)</font></td></tr>
+        <tr><td align="left" bgcolor="#F2F2F2">Id (PK)<br align="left"/>EntryType (AccessDenied, ClaimDecided,<br align="left"/>    ItemReturned, EmailFailed)<br align="left"/>ActorId (FK User, optional)<br align="left"/>ClaimId, ItemId (optional)<br align="left"/>Detail, CreatedAt<br align="left"/></td></tr>
+      </table>>];
+    OutboxEvent [label=<
+      <table border="2" cellborder="0" cellspacing="0" cellpadding="3" color="#1F1F1F">
+        <tr><td bgcolor="#666666"><font color="white"><b>OutboxEvent</b>  (Notifications)</font></td></tr>
+        <tr><td align="left" bgcolor="#F2F2F2">Id (PK)<br align="left"/>MessageId (unique)<br align="left"/>Type (ClaimDecided)<br align="left"/>ClaimId (FK Claim)<br align="left"/>Recipient<br align="left"/>Status (Pending, Sent, Failed)<br align="left"/>Attempts, NextAttemptAt, SentAt<br align="left"/></td></tr>
+      </table>>];
+  }
+
+  subgraph cluster_private {
+    {rank=same; Claim; ItemPrivateDetails;}
+    label=<<b>PRIVATE data</b>  (security staff; a claim also to its claimant)>; labeljust=l; style="rounded,dashed"; color="#C55A11"; fontcolor="#9C4409";
+    Claim [label=<
+      <table border="2" cellborder="0" cellspacing="0" cellpadding="3" color="#1F1F1F">
+        <tr><td bgcolor="#C55A11"><font color="white"><b>Claim</b>  (ClaimService)</font></td></tr>
+        <tr><td align="left" bgcolor="#FBE5D6">Id (PK)<br align="left"/>ItemId (FK Item)<br align="left"/>ClaimantId (FK User)<br align="left"/>ProofDescription<br align="left"/>Status (Pending, Approved, Rejected)<br align="left"/>DecisionReason<br align="left"/>DecidedById (FK User), DecidedAt<br align="left"/>CreatedAt<br align="left"/></td></tr>
+      </table>>];
+    ItemPrivateDetails [label=<
+      <table border="1" cellborder="0" cellspacing="0" cellpadding="3" color="#1F1F1F">
+        <tr><td bgcolor="#C55A11"><font color="white"><b>ItemPrivateDetails</b>  (ReportService)</font></td></tr>
+        <tr><td align="left" bgcolor="#FBE5D6">ItemId (PK, FK Item)<br align="left"/>Contents<br align="left"/>DistinguishingMarks<br align="left"/>RecordedById (FK User)<br align="left"/>RecordedAt<br align="left"/></td></tr>
+      </table>>];
+  }
+
+  subgraph cluster_public {
+    {rank=same; Category; Item;}
+    label=<<b>PUBLIC data</b>  (any signed-in user)>; labeljust=l; style="rounded,dashed"; color="#1F4E79"; fontcolor="#1F4E79";
+    Item [label=<
+      <table border="2" cellborder="0" cellspacing="0" cellpadding="3" color="#1F1F1F">
+        <tr><td bgcolor="#2E75B6"><font color="white"><b>Item</b>  (ReportService)</font></td></tr>
+        <tr><td align="left" bgcolor="#DDEBF7">Id (PK)<br align="left"/>Type (Lost, Found)<br align="left"/>CategoryId (FK Category)<br align="left"/>Description (public text)<br align="left"/>Location, EventDate<br align="left"/>PhotoFileName (optional)<br align="left"/>Status (Open, ClaimApproved, Returned)<br align="left"/>ReportedById (FK User), CreatedAt<br align="left"/></td></tr>
+      </table>>];
+    Category [label=<
+      <table border="1" cellborder="0" cellspacing="0" cellpadding="3" color="#1F1F1F">
+        <tr><td bgcolor="#2E75B6"><font color="white"><b>Category</b>  (CategoryService)</font></td></tr>
+        <tr><td align="left" bgcolor="#DDEBF7">Id (PK)<br align="left"/>Name<br align="left"/>IsActive<br align="left"/></td></tr>
+      </table>>];
+  }
+
+  Category -> Item [label="  1 to many", headlabel="", taillabel=""];
+  Item -> ItemPrivateDetails [label="  1 to 0..1\n  (found items)", arrowhead=teeodot];
+  Item -> Claim [label="  1 to many"];
+  Claim -> OutboxEvent [label="  1 to many"];
+
+  Legend [label=<
+    <table border="1" cellborder="1" cellspacing="0" cellpadding="3" color="#9AA7B5">
+      <tr><td colspan="2" bgcolor="#E8EEF5"><b>Legend</b></td></tr>
+      <tr><td bgcolor="#2E75B6"><font color="white">Public</font></td><td bgcolor="#C55A11"><font color="white">Private</font></td></tr>
+      <tr><td bgcolor="#666666"><font color="white">Internal</font></td><td>bold border = saved in the<br/>claim-decision transaction<br/>(ADR-006, ADR-004)</td></tr>
+      <tr><td colspan="2">(Name) = the only component that writes it<br/>PK primary key, FK foreign key<br/>crow's foot = the "many" side</td></tr>
+    </table>>];
+  {rank=same; Legend; Category;}
+}

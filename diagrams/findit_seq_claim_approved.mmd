@@ -1,0 +1,37 @@
+sequenceDiagram
+    participant OB as Officer's browser
+    participant AF as AuthorizationFilter
+    participant SC as SecurityController
+    participant CS as ClaimService
+    participant RS as ReportService
+    participant AL as AuditLogService
+    participant NS as NotificationService
+    participant DC as FindItDbContext
+    participant DB as Database (SQL Server)
+
+    OB->>AF: 1 POST /security/claims/{id}/decision (IF4)
+    Note over AF,SC: 2 Signed in and role is Security? (ADR-002)
+    AF->>SC: 3 allowed
+    SC->>CS: 4 Decide(claimId, decision, reason, officerId)
+    Note over CS: 5 check the role again (ADR-002)
+    CS->>DC: 6 load the claim and the item
+    DC-->>CS: 7 claim is still Pending, item found
+    Note over CS: 8 set claim status, reason, decided by, decided at
+    CS->>RS: 9 SetStatus(item, ClaimApproved)
+    CS->>AL: 10 Record(decision)
+    CS->>NS: 11 Queue(ClaimDecided)
+    Note over RS,DC: Steps 8 to 11 only change objects tracked by FindItDbContext. Nothing is written to the database yet.
+    CS->>DC: 12 SaveChanges()
+    DC->>DB: 13 BEGIN, write claim, item status, history entry and outbox event, COMMIT
+
+    alt A. The server crashes or the connection is lost before COMMIT finishes
+        Note over DB: 14 uncommitted transaction discarded (rollback)
+        Note over OB,DB: Result: the claim is still Pending, the item status is unchanged, and there is no history entry and no outbox event. The officer sees an error (500) and repeats the action.
+    else B. COMMIT succeeds
+        DB-->>DC: 14 committed
+        DC-->>CS: 15 saved
+        CS-->>SC: 16 decision done
+        SC-->>OB: 17 303 redirect to the claim queue
+    else C. The server fails after COMMIT, before the answer reaches the officer
+        Note over OB,DB: Result: all four changes are saved. The officer repeats the action and gets 409 (already decided). Nothing changes a second time.
+    end

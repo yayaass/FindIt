@@ -20,6 +20,9 @@
     <Compile Remove="docs\**" />
     <Content Remove="docs\**" />
     <None Remove="docs\**" />
+    <Compile Remove="diagrams\**" />
+    <Content Remove="diagrams\**" />
+    <None Remove="diagrams\**" />
     <Content Remove="App_Data\**" />
     <None Remove="App_Data\**" />
   </ItemGroup>

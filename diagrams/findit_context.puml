@@ -1,0 +1,23 @@
+@startuml findit_context
+' FindIt M1 - System context diagram (C4 Level 1). Person 2.
+' Render: plantuml findit_context.puml   (uses the C4-PlantUML library)
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Context.puml
+
+LAYOUT_LEFT_RIGHT()
+title FindIt - System Context Diagram (C4 Level 1)
+
+Person(student, "Student", "Reports, searches, claims items")
+Person(security, "Security Staff", "Reviews claims, hands over items")
+Person(admin, "Administrator", "Manages users, roles, and categories")
+
+System(findit, "FindIt", "University lost-and-found system: reports, search, claims, security review, item return")
+System_Ext(email, "Email Service", "Sends notification emails")
+
+Rel(student, findit, "Reports items, searches, submits claims")
+Rel(security, findit, "Reviews claims, records private details, marks items Returned")
+Rel(admin, findit, "Manages users, roles, and categories")
+Rel(findit, email, "Sends claim-decision emails")
+Rel(email, student, "Delivers notification emails to the claimant")
+
+SHOW_LEGEND()
+@enduml

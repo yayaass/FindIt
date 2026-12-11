@@ -1,0 +1,102 @@
+// FindIt M2 - Component view of the Web Application (C4 Level 3). Person 2.
+// Bold borders mark the components behind the claim decision (ADR-006) and the email outbox (ADR-004).
+// Render: dot -Tpng -Gdpi=220 findit_component.dot -o findit_component.png
+digraph findit_component {
+  graph [rankdir=TB, fontname="Helvetica", fontsize=12, nodesep=0.35, ranksep=0.6, pad=0.3, splines=true, newrank=true, compound=true,
+         label=<<b>FindIt - Component View of the Web Application (C4 Level 3)</b>>, labelloc=t, fontsize=18];
+  node  [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=10, fontcolor=white, fillcolor="#1168BD", color="#0B3C6F", penwidth=1, margin="0.15,0.06"];
+  edge  [fontname="Helvetica", fontsize=8, color="#222222", arrowsize=0.7];
+
+  Users [fillcolor="#08427B", label=<<b>Student, Security Staff, Administrator</b><br/><font point-size="8">[Persons] use a browser</font>>];
+
+  subgraph cluster_web {
+    label=<<b>Web Application</b> <font point-size="9">[Container: ASP.NET Core MVC, C#]</font>>; fontsize=12; labeljust=l; style="rounded,dashed"; color="#333333"; fontcolor="#111111";
+
+    AuthorizationFilter [fillcolor="#B5651D", color="#7A4210", width=7, label=<<b>AuthorizationFilter</b><br/><font point-size="8">login and role policies, checked on the server before every action (ADR-002, ASR1)</font>>];
+
+    subgraph cluster_presentation {
+      label=<<b>1 Presentation layer</b>  <font point-size="9">MVC controllers and Razor views</font>>; fontsize=12; labeljust=l; style=rounded; color="#888888"; fontcolor="#111111";
+      {rank=same;
+        AccountController  [label=<<b>AccountController</b><br/><font point-size="8">FR1</font>>];
+        SearchController   [label=<<b>SearchController</b><br/><font point-size="8">FR4</font>>];
+        AdminController    [label=<<b>AdminController</b><br/><font point-size="8">FR10</font>>];
+        ReportController   [label=<<b>ReportController</b><br/><font point-size="8">FR2, FR5</font>>];
+        SecurityController [label=<<b>SecurityController</b><br/><font point-size="8">FR3, FR7, FR8</font>>];
+        ClaimController    [label=<<b>ClaimController</b><br/><font point-size="8">FR6</font>>];
+      }
+    }
+
+    subgraph cluster_business {
+      label=<<b>2 Business layer</b>  <font point-size="9">services: rules, permissions, status changes</font>>; fontsize=12; labeljust=l; style=rounded; color="#888888"; fontcolor="#111111";
+      {rank=same;
+        UserService     [label=<<b>UserService</b><br/><font point-size="8">accounts, roles</font>>];
+        SearchService   [label=<<b>SearchService</b><br/><font point-size="8">public fields only</font>>];
+        CategoryService [label=<<b>CategoryService</b><br/><font point-size="8">categories</font>>];
+        ReportService   [label=<<b>ReportService</b><br/><font point-size="8">reports, owns item status</font>>];
+        ClaimService    [penwidth=3, color="#000000", fillcolor="#0B4F8A", label=<<b>ClaimService</b><br/><font point-size="8">claim workflow (ADR-006)</font>>];
+      }
+      {rank=same;
+        AuditLogService     [label=<<b>AuditLogService</b><br/><font point-size="8">security log, history</font>>];
+        NotificationService [penwidth=3, color="#000000", fillcolor="#0B4F8A", label=<<b>NotificationService</b><br/><font point-size="8">queue to outbox (ADR-004)</font>>];
+        NotificationWorker  [penwidth=3, color="#000000", fillcolor="#0B4F8A", label=<<b>NotificationWorker</b><br/><font point-size="8">sends outbox emails</font>>];
+        SmtpEmailSender     [label=<<b>SmtpEmailSender</b><br/><font point-size="8">IEmailSender</font>>];
+      }
+    }
+
+    subgraph cluster_persistence {
+      label=<<b>3 Persistence layer</b>  <font point-size="9">EF Core and file access</font>>; fontsize=12; labeljust=l; style=rounded; color="#888888"; fontcolor="#111111";
+      {rank=same;
+        PhotoStorage    [label=<<b>PhotoStorage</b><br/><font point-size="8">IPhotoStorage</font>>];
+        FindItDbContext [fillcolor="#0B4F8A", width=5, label=<<b>FindItDbContext</b> <font point-size="8">(EF Core, unit of work)</font><br/><font point-size="8">tables: users and roles, items, private details, claims, categories, outbox, security log</font>>];
+      }
+    }
+  }
+
+  {rank=same;
+    PhotoFolder [shape=folder, fillcolor="#1168BD", label=<<b>Photo Folder</b><br/><font point-size="8">[files on disk]</font>>];
+    Database    [shape=cylinder, fillcolor="#1168BD", label=<<b>Database</b><br/><font point-size="8">[SQL Server]<br/>4 Database layer</font>>];
+  }
+  EmailService [fillcolor="#666666", color="#444444", label=<<b>Email Service</b><br/><font point-size="8">[External System]</font>>];
+
+  // ---------- Requests ----------
+  Users -> AuthorizationFilter [label="HTTPS requests"];
+  AuthorizationFilter -> {AccountController SearchController AdminController ReportController SecurityController ClaimController};
+
+  // ---------- Controllers -> services ----------
+  AccountController  -> UserService;
+  SearchController   -> SearchService;
+  AdminController    -> UserService;
+  AdminController    -> CategoryService;
+  ReportController   -> ReportService;
+  SecurityController -> ReportService;
+  SecurityController -> ClaimService;
+  ClaimController    -> ClaimService;
+
+  // ---------- Services ----------
+  ClaimService -> ReportService       [label="item status"];
+  ClaimService -> AuditLogService;
+  ClaimService -> NotificationService [label="ClaimDecided"];
+  NotificationWorker -> SmtpEmailSender;
+  AuthorizationFilter -> AuditLogService [style=dashed, label="denied attempts", constraint=false];
+
+  // ---------- Persistence ----------
+  {UserService SearchService CategoryService ReportService AuditLogService NotificationService NotificationWorker} -> FindItDbContext;
+  ClaimService -> FindItDbContext [color="#B5651D", penwidth=1.6, label="one SaveChanges"];
+  ReportService -> PhotoStorage;
+  PhotoStorage -> PhotoFolder [dir=both, label="files"];
+  FindItDbContext -> Database [dir=both, label="SQL"];
+  SmtpEmailSender -> EmailService [label="SMTP / HTTPS API"];
+
+  // ---------- Legend ----------
+  Legend [shape=plaintext, fontcolor=black, style="", label=<
+    <table border="1" cellborder="1" cellspacing="0" cellpadding="4">
+      <tr><td rowspan="2" bgcolor="#EEEEEE"><b>Legend</b></td>
+          <td bgcolor="#08427B"><font color="white">Person</font></td>
+          <td bgcolor="#1168BD"><font color="white">Component / store</font></td>
+          <td bgcolor="#0B4F8A" border="3"><font color="white"><b>Key to ASR3 / ASR5</b></font></td></tr>
+      <tr><td bgcolor="#B5651D"><font color="white">Authorization (ASR1)</font></td>
+          <td bgcolor="#666666"><font color="white">External system</font></td>
+          <td>→ uses; dashed = logs to</td></tr>
+    </table>>];
+  Database -> Legend [style=invis];
+}
