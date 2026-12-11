@@ -50,7 +50,7 @@ In this mode emails are written as HTML files to `App_Data/emails/` (fake sender
 | Security staff | `security@findit.test` | `Security@123` |
 | Administrator | `admin@findit.test` | `Admin@123` |
 
-The login page has one-click buttons for the three main roles. New registrations are always students.
+While demo data is on (`Seed:DemoData`), the login page has buttons for the three main roles that fill in the email and password; press **Sign in** to log in. With demo data off the buttons are hidden. New registrations are always students.
 
 ## 3. Architecture summary
 
