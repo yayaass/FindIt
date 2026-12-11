@@ -81,7 +81,7 @@
     update();
   });
 
-  // Demo accounts on the login page fill the form
+  // Demo accounts on the login page only fill the form; the user still presses Sign in
   document.querySelectorAll("[data-fi-demo]").forEach(function (btn) {
     btn.addEventListener("click", function () {
       const email = document.getElementById("Email");
@@ -89,7 +89,8 @@
       if (email && password) {
         email.value = btn.getAttribute("data-email");
         password.value = btn.getAttribute("data-password");
-        btn.closest("form") ? null : document.getElementById("fiLoginForm").submit();
+        const submit = document.querySelector("#fiLoginForm button[type=submit]");
+        if (submit) { submit.focus(); }
       }
     });
   });

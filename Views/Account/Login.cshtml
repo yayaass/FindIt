@@ -1,5 +1,9 @@
 @model FindIt.Presentation.Identity.LoginViewModel
+@inject Microsoft.Extensions.Configuration.IConfiguration Configuration
 @{
+    // The demo-account shortcuts only appear while demo data is switched on (Seed:DemoData).
+    // With real data (Seed:DemoData = false) the page shows the normal sign-in form only.
+    bool showDemoAccounts = Configuration.GetValue<bool?>("Seed:DemoData") ?? true;
     ViewData["Title"] = "Log in";
     Layout = "_AuthLayout";
 }
@@ -35,8 +39,10 @@
     <p class="text-center mt-4 mb-0 fi-muted">New here? <a asp-action="Register" class="fw-semibold">Create a student account</a></p>
 </form>
 
+@if (showDemoAccounts)
+{
 <div class="fi-demo">
-    <div class="fi-demo-title">Demo accounts · one click to sign in</div>
+    <div class="fi-demo-title">Demo accounts · click to fill in, then press Sign in</div>
     <div class="fi-demo-grid">
         <button type="button" class="fi-demo-btn" data-fi-demo data-email="student@findit.test" data-password="Student@123">
             <span class="fi-avatar sm">YS</span> Student
@@ -49,6 +55,7 @@
         </button>
     </div>
 </div>
+}
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
